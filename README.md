@@ -13,7 +13,7 @@ If there's an alert in your area when your alarm is due, bylarik doesn't wake yo
 <p align="center">
   <img src="docs/screenshots/sound.png" width="230" alt="Alarm sound settings">
   <img src="docs/screenshots/themes.png" width="230" alt="Themes">
-  <img src="docs/screenshots/light.png" width="230" alt="Light theme">
+  <img src="docs/screenshots/sakura.png" width="230" alt="Sakura theme">
 </p>
 
 ## Features
@@ -25,11 +25,14 @@ If there's an alert in your area when your alarm is due, bylarik doesn't wake yo
 - **Your exact area.** Pick an oblast, a district or a community. Since December 2025 alerts are declared per district, so this matters.
 - **A safe default.** If the alert data can't be reached at all, the alarm rings anyway.
 - **Backup data source.** If the main source is down, bylarik uses a second one before giving up.
-- **Sounds.** Choose a sound for each alarm: one of the phone's sounds, your own audio file or vibration only. You can preview it, and the volume can rise gently or start at full.
+- **Sounds.** Eight built-in sounds made for bylarik (Dawn, Chimes, Marimba, Morning, Drops, Beacon, Pulse, Classic), any of the phone's sounds, your own audio file or vibration only. You can preview each one, and the volume can rise gently or start at full.
+- **Description and reminder.** Give an alarm a name ("Work") and a note ("Take the keys") that shows big on the ringing screen. Get a heads-up 15 minutes to 8 hours before, and skip a single alarm from that notification or from the editor.
+- **Set the time your way:** wheels, or type the hours and minutes on the keyboard.
+- **Five ways to stop the alarm:** buttons, iPhone-style (big Snooze, slide to stop), hold, solve a sum, or shake the phone. Try each one without sound.
 - **Weather and what to wear.** The forecast for your oblast's main city and a short clothing tip, both on the main screen and on the ringing screen.
 - **Telegram news.** Posts from public monitoring channels, filtered down to the ones about alerts. They're for information only; the decision to wake you never depends on them.
-- **Home screen widget.** The clock and date, your next alarm and the alert status for your area. Tap the status to check right away. Add it from **More → Widget** or from the home screen's widget list.
-- **Four themes** (Night, Graphite, Ocean, Light) and three styles of large digits.
+- **Home screen widget,** rectangular or round. The clock and date, your next alarm and the alert status for your area; on the round one, the ring turns amber or red during an alert. Tap the status to check right away. Add it from **More → Widget** or from the home screen's widget list.
+- **Eight dark themes** (Night, Ocean, Midnight, Emerald, Ember, Sakura, Gold, Charcoal) and three styles of large digits.
 - **Your language.** Ukrainian, Russian or English, following the phone's language. On Android 13+ you can also set it under Settings → Apps → bylarik → Language.
 - **Self-updating.** When a new version is out, the app offers it as soon as you open it. Your alarms and settings stay as they are.
 
@@ -49,7 +52,7 @@ Requires Android 8.0 or newer.
 
 | Permission | Why |
 |---|---|
-| Notifications | Shows the ringing alarm with Dismiss and Snooze, and the "waiting for the all-clear" status |
+| Notifications | Shows the ringing alarm with Stop and Snooze, the "waiting for the all-clear" status, and heads-ups before an alarm |
 | Alarms & reminders | Rings at the exact minute, even in deep sleep |
 | Full-screen alarm | Shows the alarm screen over the lock screen |
 | No battery restrictions | Lets the app keep checking while it waits for the all-clear at night |
