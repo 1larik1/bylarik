@@ -9,6 +9,15 @@ on:
       - 'android/**'
       - '.github/workflows/build-android.yml'
   workflow_dispatch:
+    inputs:
+      allow_new_key:
+        description: "Allow a release signed with a different key (installed apps won't update over it)"
+        type: boolean
+        default: false
+  # Раз в неделю «трогаем» кеш с ключом подписи: GitHub удаляет кеш, к которому не обращались 7 дней,
+  # и тогда новая версия подписывается другим ключом и не ставится поверх старой (так было с 1.4.1).
+  schedule:
+    - cron: '23 3 * * 1'
 
 permissions:
   contents: write
@@ -18,8 +27,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  keep-key:
+    name: Keep the signing key alive
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Touch the signing key cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/otboi-ci-key
+          key: otboi-ci-key-v1
+          fail-on-cache-miss: true
+
   build:
     name: Build
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -40,8 +63,9 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
-      # Сборочный ключ подписи создаётся один раз и хранится в кеше Actions,
-      # чтобы обновления ставились поверх (кеш живёт, пока сборки идут хотя бы раз в неделю).
+      # Сборочный ключ подписи создаётся один раз и хранится в кеше Actions, чтобы обновления ставились
+      # поверх. Кеш живёт, пока к нему обращаются хотя бы раз в неделю — для этого есть задача keep-key.
+      # Надёжнее всего — секреты OTBOI_KEYSTORE_B64 и OTBOI_KEYSTORE_PASSWORD (их берём в первую очередь).
       - name: Signing key cache
         uses: actions/cache@v4
         with:
@@ -217,6 +241,26 @@ jobs:
           name: previous-apk
           path: prev/bylarik.apk
           if-no-files-found: ignore
+
+      # Подпись другим ключом = на телефонах обновление не встанет. Такой выпуск останавливаем.
+      - name: Same signing key as the previous release
+        env:
+          ALLOW_NEW_KEY: ${{ github.event.inputs.allow_new_key }}
+        run: |
+          [ -f prev/bylarik.apk ] || { echo "no previous release to compare"; exit 0; }
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          new=$("$BT/apksigner" verify --print-certs apk/bylarik.apk | grep -m1 "SHA-256 digest" || true)
+          old=$("$BT/apksigner" verify --print-certs prev/bylarik.apk | grep -m1 "SHA-256 digest" || true)
+          echo "new: $new"
+          echo "old: $old"
+          if [ "$new" != "$old" ]; then
+            if [ "$ALLOW_NEW_KEY" = "true" ]; then
+              echo "::warning::Signed with a different key than the previous release; installed apps won't update over it"
+            else
+              echo "::error::Signed with a different key than the previous release: installed apps won't update over it. Release stopped."
+              exit 1
+            fi
+          fi
 
       - id: publish
         name: Publish v${{ needs.build.outputs.version }}
