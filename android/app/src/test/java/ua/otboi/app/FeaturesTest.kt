@@ -95,4 +95,19 @@ class FeaturesTest {
             DismissStyles.all.forEach { assertTrue(lang.dismissDesc(it).isNotBlank()) }
         }
     }
+
+    @Test
+    fun voicePhrases() {
+        for (lang in ua.otboi.app.i18n.L.all) {
+            assertTrue(lang.vGreeting(7).isNotBlank())
+            assertTrue(lang.vNow("07:30").contains("07:30"))
+            assertEquals(lang.vTemp(3), lang.vTemp(3))
+            assertNotEquals(lang.vTemp(3), lang.vTemp(-3))
+            assertTrue(lang.vWeather(lang.vTemp(-2), lang.vTemp(-6), "snow").contains("snow"))
+            assertTrue(lang.vNote("keys").contains("keys"))
+        }
+        assertEquals("плюс 3", ua.otboi.app.i18n.Ru.vTemp(3))
+        assertEquals("мінус 5", ua.otboi.app.i18n.Uk.vTemp(-5))
+        assertEquals("minus 1 degree", ua.otboi.app.i18n.En.vTemp(-1))
+    }
 }

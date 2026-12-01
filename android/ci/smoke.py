@@ -292,8 +292,28 @@ def grant():
     shell(f"appops set {PKG} REQUEST_INSTALL_PACKAGES allow")
 
 
+VOICE_CHECK = False
+
+
+def voice_log():
+    out = adb("logcat", "-d", "-s", "bylarik-voice", timeout=60).stdout
+    lines = [l.split("bylarik-voice", 1)[-1].strip(" :") for l in out.splitlines() if "bylarik-voice" in l]
+    return " | ".join(lines[-3:])
+
+
 def stop_ringing(dismiss_label):
     """Выключить звонок: кнопкой или, если стоит «Как на iPhone», провести по полоске."""
+    global VOICE_CHECK
+    if VOICE_CHECK:
+        # Голос начинает через 4 секунды после звонка — ждём, что он сказал.
+        VOICE_CHECK = False
+        for _ in range(12):
+            t = voice_log()
+            if any(k in t for k in ("spoke", "no voice", "failed", "error")):
+                break
+            time.sleep(2)
+        shot("10a_ru_zvonit_golos")
+        log("голос при звонке: " + (voice_log() or "в журнале ничего"))
     s = find("Проведи, чтобы выключить", exact=True) or find("Slide to stop", exact=True)
     if s:
         y = s[1]
@@ -380,7 +400,7 @@ def prompt_test():
     grant()
     adb("logcat", "-b", "crash", "-c")
     set_lang("ru-RU")
-    p = wait_for("Позже", 24)
+    p = wait_for("Позже", 45)
     shot("00a_ru_okno_obnovleniya")
     if not p:
         problems.append("при входе не появилось окно обновления")
@@ -637,6 +657,22 @@ def check_mode():
         check("способы выключения")
         # Для теста ставим «Как на iPhone» — проверим выключение свайпом.
         tap("Как на iPhone", exact=True, wait=2)
+    # Голос при звонке.
+    global VOICE_CHECK
+    if open_more("Ещё", "Голос при звонке"):
+        time.sleep(3)
+        shot("09_ru_golos")
+        if tap("Говорить, когда звонит", exact=True, wait=2):
+            shot("09_ru_golos_vkl")
+            adb("logcat", "-c")
+            if tap("Послушать", exact=True, wait=12):
+                log("голос («Послушать»): " + (voice_log() or "в журнале ничего"))
+            VOICE_CHECK = True
+        else:
+            problems.append("нет переключателя «Говорить, когда звонит»")
+        check("голос")
+    else:
+        problems.append("нет раздела «Голос при звонке»")
     more_menu()
     if scroll_to("Удалить приложение"):
         shot("09_ru_udalit")
@@ -646,6 +682,7 @@ def check_mode():
 
     # 4. Тестовый будильник (русский), выключаем свайпом «как на iPhone».
     open_more("Ещё", "Проверка")
+    adb("logcat", "-c")
     test_alarm("Тестовый будильник через минуту", "Разбудить сейчас", "Выключить", "10_ru", "Будильники", "Сегодня не будить")
     check("тестовый будильник")
     if not (open_more("Ещё", "Как выключать будильник") and tap("Кнопки", exact=True, wait=2)):

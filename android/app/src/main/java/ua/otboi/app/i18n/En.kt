@@ -501,4 +501,40 @@ object En : Strings() {
     }
     override val dismissTry = "Try it"
     override val dismissNotifHint = "With Math and Shake, the notification has no Stop button, only Snooze."
+
+    override fun vGreeting(hour: Int) = when (hour) {
+        in 4..11 -> "Good morning!"
+        in 12..16 -> "Good afternoon!"
+        in 17..22 -> "Good evening!"
+        else -> "Hello!"
+    }
+    override fun vNow(time: String) = "It's $time."
+    override fun vLabel(label: String) = "Alarm: $label."
+    override fun vNote(note: String) = "Don't forget: $note."
+    override val vNoAlert = "No air raid alert right now."
+    override val vAlertNow = "There's an air raid alert right now."
+    override val vAlertNear = "There's an alert nearby; your area is quiet for now."
+    override fun vTemp(n: Int) = when {
+        n == 1 || n == -1 -> (if (n < 0) "minus " else "") + "1 degree"
+        n < 0 -> "minus ${-n} degrees"
+        else -> "$n degrees"
+    }
+    override fun vWeather(temp: String, feels: String, sky: String) = "It's $temp outside, feels like $feels, $sky."
+    override val menuVoice = "Voice when it rings"
+    override val voiceToggle = "Speak when the alarm rings"
+    override val voiceToggleHint = "After a couple of seconds the sound gets quieter and the phone tells you the time and whatever you pick below. No internet needed."
+    override val voiceWeatherT = "Weather and what to wear"
+    override val voiceAlertT = "Air raid alert"
+    override val voiceNoteT = "Description and reminder"
+    override val voiceRepeatT = "Repeat every minute"
+    override val voiceRepeatHint = "Until you stop or snooze it"
+    override val voiceListen = "Listen"
+    override val voiceSample = "WHAT IT WILL SAY"
+    override val voiceEnglishOnly = "English is the only voice on this phone right now."
+    override val voiceNoEngine = "Text-to-speech doesn't work on this phone. Install Google's Speech Services from Google Play."
+    override val voiceTtsSettings = "Text-to-speech settings"
+    override val voiceVibrationHint = "Vibration-only alarms stay silent."
+    override val lVoiceFail = "Voice: text-to-speech doesn't work on this phone"
+    override val voiceOn = "on"
+    override val voiceOff = "off"
 }

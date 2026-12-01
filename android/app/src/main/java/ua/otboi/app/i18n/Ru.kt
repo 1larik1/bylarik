@@ -445,4 +445,40 @@ object Ru : Strings() {
     }
     override val dismissTry = "Попробовать"
     override val dismissNotifHint = "При «Пример» и «Встряхнуть» в уведомлении нет кнопки «Выключить», только «Отложить»."
+
+    override fun vGreeting(hour: Int) = when (hour) {
+        in 4..11 -> "Доброе утро!"
+        in 12..16 -> "Добрый день!"
+        in 17..22 -> "Добрый вечер!"
+        else -> "Доброй ночи!"
+    }
+    override fun vNow(time: String) = "Сейчас $time."
+    override fun vLabel(label: String) = "Будильник «$label»."
+    override fun vNote(note: String) = "Не забудь: $note."
+    override val vNoAlert = "Тревоги нет."
+    override val vAlertNow = "Сейчас воздушная тревога."
+    override val vAlertNear = "Тревога рядом, у тебя пока тихо."
+    override fun vTemp(n: Int) = when {
+        n > 0 -> "плюс $n"
+        n < 0 -> "минус ${-n}"
+        else -> "ноль"
+    }
+    override fun vWeather(temp: String, feels: String, sky: String) = "На улице $temp, ощущается как $feels, $sky."
+    override val menuVoice = "Голос при звонке"
+    override val voiceToggle = "Говорить, когда звонит"
+    override val voiceToggleHint = "Через пару секунд мелодия станет тише, и телефон скажет время и то, что выберешь ниже. Интернет для этого не нужен."
+    override val voiceWeatherT = "Погода и что надеть"
+    override val voiceAlertT = "Тревога"
+    override val voiceNoteT = "Описание и напоминание"
+    override val voiceRepeatT = "Повторять каждую минуту"
+    override val voiceRepeatHint = "Пока не выключишь или не отложишь"
+    override val voiceListen = "Послушать"
+    override val voiceSample = "ЧТО СКАЖЕТ"
+    override val voiceEnglishOnly = "На телефоне нет русского голоса, поэтому скажу по-английски. Русский можно скачать в настройках синтеза речи."
+    override val voiceNoEngine = "На телефоне не работает синтез речи. Поставь «Синтезатор речи Google» из Google Play."
+    override val voiceTtsSettings = "Настройки синтеза речи"
+    override val voiceVibrationHint = "Будильники «только вибрация» голос не трогает."
+    override val lVoiceFail = "Голос: на телефоне не работает синтез речи"
+    override val voiceOn = "включён"
+    override val voiceOff = "выключен"
 }

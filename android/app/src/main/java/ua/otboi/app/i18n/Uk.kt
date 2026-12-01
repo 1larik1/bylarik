@@ -445,4 +445,40 @@ object Uk : Strings() {
     }
     override val dismissTry = "Спробувати"
     override val dismissNotifHint = "Для «Приклад» і «Струснути» у сповіщенні немає кнопки «Вимкнути», лише «Відкласти»."
+
+    override fun vGreeting(hour: Int) = when (hour) {
+        in 4..11 -> "Доброго ранку!"
+        in 12..16 -> "Добрий день!"
+        in 17..22 -> "Добрий вечір!"
+        else -> "Доброї ночі!"
+    }
+    override fun vNow(time: String) = "Зараз $time."
+    override fun vLabel(label: String) = "Будильник «$label»."
+    override fun vNote(note: String) = "Не забудь: $note."
+    override val vNoAlert = "Тривоги немає."
+    override val vAlertNow = "Зараз повітряна тривога."
+    override val vAlertNear = "Тривога поруч, у тебе поки тихо."
+    override fun vTemp(n: Int) = when {
+        n > 0 -> "плюс $n"
+        n < 0 -> "мінус ${-n}"
+        else -> "нуль"
+    }
+    override fun vWeather(temp: String, feels: String, sky: String) = "Надворі $temp, відчувається як $feels, $sky."
+    override val menuVoice = "Голос під час дзвінка"
+    override val voiceToggle = "Говорити, коли дзвонить"
+    override val voiceToggleHint = "За кілька секунд мелодія стане тихішою, і телефон скаже час і те, що вибереш нижче. Інтернет для цього не потрібен."
+    override val voiceWeatherT = "Погода і що вдягнути"
+    override val voiceAlertT = "Тривога"
+    override val voiceNoteT = "Опис і нагадування"
+    override val voiceRepeatT = "Повторювати щохвилини"
+    override val voiceRepeatHint = "Доки не вимкнеш або не відкладеш"
+    override val voiceListen = "Послухати"
+    override val voiceSample = "ЩО СКАЖЕ"
+    override val voiceEnglishOnly = "На телефоні немає українського голосу, тому скажу англійською. Українську можна завантажити в налаштуваннях синтезу мовлення."
+    override val voiceNoEngine = "На телефоні не працює синтез мовлення. Встанови «Синтезатор мовлення Google» з Google Play."
+    override val voiceTtsSettings = "Налаштування синтезу мовлення"
+    override val voiceVibrationHint = "Будильники «лише вібрація» голос не чіпає."
+    override val lVoiceFail = "Голос: на телефоні не працює синтез мовлення"
+    override val voiceOn = "увімкнено"
+    override val voiceOff = "вимкнено"
 }

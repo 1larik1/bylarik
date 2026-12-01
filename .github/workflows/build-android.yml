@@ -73,7 +73,7 @@ jobs:
           key: otboi-ci-key-v1
 
       - name: Unit tests
-        run: gradle --no-daemon testReleaseUnitTest --tests 'ua.otboi.app.LogicTest' --stacktrace
+        run: gradle --no-daemon testReleaseUnitTest --tests 'ua.otboi.app.LogicTest' --tests 'ua.otboi.app.FeaturesTest' --stacktrace
 
       - name: Live check of alert, weather and Telegram sources
         continue-on-error: true

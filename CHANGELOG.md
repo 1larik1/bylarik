@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.2
+
+- **Voice when the alarm rings.** Four seconds in, the sound gets quieter and the phone says good morning, the time, why it's waking you (no alert, or the all-clear was at 06:40), the weather and what to wear, plus the alarm's description and reminder. Choose what to include in **More → Voice when it rings**, where **Listen** plays a sample. It can repeat every minute until you stop or snooze it.
+- It uses the phone's own text-to-speech, so no internet is needed. It speaks the app's language; if the phone has no voice for it, it speaks English and says where to download the missing voice.
+- The voice uses the alarm volume, so you hear it in silent mode too. Vibration-only alarms stay silent.
+
 ## 1.4.1
 
 > **Updating from 1.4.0 or older:** 1.4.1 is signed with a new key (the old CI key was lost when GitHub expired the build cache after a month without builds), so it can't install over the old app. Uninstall bylarik once and install 1.4.1 from the release page; updates install by themselves again after that. CI now keeps the key alive every week and refuses to publish a release signed with a different key.

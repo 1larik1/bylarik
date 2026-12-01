@@ -61,6 +61,7 @@ object Ic {
     val snow by lazy { icon("snow", "M7 14h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.5 3.5 0 0 0 7 14z", "M8 18v0.01", "M12 20v0.01", "M16 18v0.01", "M10 22v0.01", "M14 22v0.01") }
     val storm by lazy { icon("storm", "M7 14h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.5 3.5 0 0 0 7 14z", "M12 15l-2 4h4l-2 4") }
     val fog by lazy { icon("fog", "M4 9h16", "M6 13h12", "M4 17h16") }
+    val speaker by lazy { icon("speaker", "M11 5L6 9H3v6h3l5 4z", "M15.5 8.5a5 5 0 0 1 0 7", "M18.5 5.5a9 9 0 0 1 0 13") }
     val backspace by lazy { icon("backspace", "M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z", "M12 9l6 6M18 9l-6 6") }
     val palette by lazy {
         icon(

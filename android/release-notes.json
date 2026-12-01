@@ -1,6 +1,6 @@
 {
-  "version": "1.4.1",
-  "uk": "У будильника тепер є опис і нагадування: його видно, коли дзвонить, а заздалегідь може прийти сповіщення (у ньому можна пропустити один раз). Вісім своїх мелодій. Час можна вибрати коліщатами або ввести з клавіатури. Шість нових темних тем замість «Графіту» і «Світлої». Круглий віджет. П’ять способів вимкнути будильник, зокрема як на iPhone і з прикладом. У «Ще» кожен розділ тепер окремо.",
-  "ru": "У будильника появилось описание и напоминание: его видно, когда звонит, а заранее может прийти уведомление (в нём можно пропустить один раз). Восемь своих мелодий. Время можно выбрать колёсиками или ввести с клавиатуры. Шесть новых тёмных тем вместо «Графита» и «Светлой». Круглый виджет. Пять способов выключить будильник, в том числе как на iPhone и с примером. В «Ещё» каждый раздел теперь отдельно.",
-  "en": "Alarms now have a description and a reminder: it shows when the alarm rings, and a notification can come in advance (you can skip one alarm from it). Eight built-in sounds. Pick the time with wheels or type it in. Six new dark themes instead of Graphite and Light. A round widget. Five ways to stop the alarm, including iPhone-style and solving a sum. In More, every section now has its own screen."
+  "version": "1.4.2",
+  "uk": "Голос під час дзвінка: за кілька секунд мелодія стихає, і телефон каже час, погоду і що вдягнути, чи є тривога, а також опис і нагадування будильника. Вмикається в «Ще» → «Голос під час дзвінка», там же можна послухати, як це звучить. Працює без інтернету.",
+  "ru": "Голос при звонке: через пару секунд мелодия стихает, и телефон говорит время, погоду и что надеть, есть ли тревога, а также описание и напоминание будильника. Включается в «Ещё» → «Голос при звонке», там же можно послушать, как это звучит. Работает без интернета.",
+  "en": "Voice when the alarm rings: after a couple of seconds the sound gets quieter and the phone tells you the time, the weather and what to wear, whether there's an alert, and the alarm's description and reminder. Turn it on in More → Voice when it rings, where you can also listen to a sample. Works offline."
 }

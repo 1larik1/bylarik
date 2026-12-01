@@ -379,6 +379,34 @@ abstract class Strings {
     abstract val dismissTry: String
     abstract val dismissNotifHint: String
 
+    // 1.4.2: голос при звонке
+    abstract fun vGreeting(hour: Int): String
+    abstract fun vNow(time: String): String
+    abstract fun vLabel(label: String): String
+    abstract fun vNote(note: String): String
+    abstract val vNoAlert: String
+    abstract val vAlertNow: String
+    abstract val vAlertNear: String
+    abstract fun vTemp(n: Int): String
+    abstract fun vWeather(temp: String, feels: String, sky: String): String
+    abstract val menuVoice: String
+    abstract val voiceToggle: String
+    abstract val voiceToggleHint: String
+    abstract val voiceWeatherT: String
+    abstract val voiceAlertT: String
+    abstract val voiceNoteT: String
+    abstract val voiceRepeatT: String
+    abstract val voiceRepeatHint: String
+    abstract val voiceListen: String
+    abstract val voiceSample: String
+    abstract val voiceEnglishOnly: String
+    abstract val voiceNoEngine: String
+    abstract val voiceTtsSettings: String
+    abstract val voiceVibrationHint: String
+    abstract val lVoiceFail: String
+    abstract val voiceOn: String
+    abstract val voiceOff: String
+
     // Виджет
     abstract val wWaiting: String
     abstract val wPickPlace: String

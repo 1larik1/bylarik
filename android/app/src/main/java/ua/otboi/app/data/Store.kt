@@ -178,6 +178,8 @@ object Store {
             .put("channels", ch).put("alertsOnly", s.alertsOnly)
             .put("economy", s.economy)
             .put("dismiss", s.dismissStyle).put("wshape", s.widgetShape)
+            .put("voice", s.voice).put("vW", s.voiceWeather).put("vA", s.voiceAlert)
+            .put("vN", s.voiceNote).put("vR", s.voiceRepeat)
             .put("v", SETTINGS_VERSION)
             .toString()
     }
@@ -212,6 +214,11 @@ object Store {
             economy = o.optBoolean("economy", d.economy),
             dismissStyle = o.optString("dismiss", d.dismissStyle).let { if (it in DismissStyles.all) it else d.dismissStyle },
             widgetShape = o.optString("wshape", d.widgetShape),
+            voice = o.optBoolean("voice", d.voice),
+            voiceWeather = o.optBoolean("vW", d.voiceWeather),
+            voiceAlert = o.optBoolean("vA", d.voiceAlert),
+            voiceNote = o.optBoolean("vN", d.voiceNote),
+            voiceRepeat = o.optBoolean("vR", d.voiceRepeat),
         )
     }
 

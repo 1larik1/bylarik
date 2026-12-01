@@ -87,6 +87,8 @@ class WakeService : Service() {
     private var job: Job? = null
     private var autoStop: Job? = null
     private var ringer: Ringer? = null
+    private var voice: Voice? = null
+    private var voiceJob: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var fgId = ID_WORK
     private var fgNotif: Notification? = null
@@ -333,6 +335,7 @@ class WakeService : Service() {
         ringer = Ringer(this, soundFor(alarmId)).also { it.start(scope) }
         // Погода для экрана будильника (если старше часа).
         ua.otboi.app.OtboiApp.scope.launch { ua.otboi.app.data.WeatherRepo.refresh(60 * 60_000L) }
+        startVoice(info)
         acquireWake(12 * 60_000L)
         try {
             startActivity(Intent(this, RingActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -347,6 +350,40 @@ class WakeService : Service() {
                 finish()
             }
         }
+    }
+
+    /** Голос при звонке: через 4 секунды мелодия стихает и телефон говорит; по желанию — каждую минуту. */
+    private fun startVoice(info: RingInfo) {
+        stopVoice()
+        val s = Store.settings.value
+        if (!s.voice || soundFor(info.alarmId).vibrationOnly) return
+        val v = Voice(this)
+        voice = v
+        voiceJob = scope.launch {
+            delay(4_000L)
+            val lang = v.language()
+            if (lang == null) {
+                Voice.log("no voice on this phone")
+                Store.addLog(T.lVoiceFail)
+                return@launch
+            }
+            while (mode == Mode.RINGING) {
+                val alarm = Store.alarms.value.firstOrNull { it.id == info.alarmId }
+                val text = VoiceText.build(lang, Store.settings.value, alarm, info.reason)
+                ringer?.duck(true)
+                val ok = v.say(text, lang, alarm = true)
+                ringer?.duck(false)
+                if (!ok || !Store.settings.value.voiceRepeat) break
+                delay(60_000L)
+            }
+        }
+    }
+
+    private fun stopVoice() {
+        voiceJob?.cancel()
+        voiceJob = null
+        voice?.shutdown()
+        voice = null
     }
 
     private fun dismiss() {
@@ -395,6 +432,7 @@ class WakeService : Service() {
 
     private fun finish() {
         cancelJobs()
+        stopVoice()
         ringer?.stop()
         ringer = null
         RingState.current.value = null

@@ -47,6 +47,8 @@ import ua.otboi.app.i18n.T
 import ua.otboi.app.net.BackupApi
 import ua.otboi.app.net.Telegram
 import ua.otboi.app.update.Updater
+import ua.otboi.app.alarm.Voice
+import ua.otboi.app.alarm.VoiceText
 import ua.otboi.app.widget.Widgets
 
 /** Разделы «Ещё»: у каждого свой экран. */
@@ -56,6 +58,7 @@ private object Pages {
     const val DIGITS = "digits"
     const val WIDGET = "widget"
     const val DISMISS = "dismiss"
+    const val VOICE = "voice"
     const val ALERT = "alert"
     const val WEATHER = "weather"
     const val CHANNELS = "channels"
@@ -122,6 +125,7 @@ private fun MoreMenu(open: (String) -> Unit) {
         MenuRow(Ic.hand, T.menuDismiss, T.dismissName(s.dismissStyle) + " · " + T.snoozeBtn(s.snoozeMin).lowercase(T.locale)) {
             open(Pages.DISMISS)
         }
+        MenuRow(Ic.speaker, T.menuVoice, if (s.voice) T.voiceOn else T.voiceOff) { open(Pages.VOICE) }
         MenuRow(
             Ic.warn, T.menuAlert,
             T.alertSummary(if (s.delayAfterClearMin == 0) T.immediately else T.afterMin(s.delayAfterClearMin), s.maxWaitHours),
@@ -224,6 +228,7 @@ private fun MorePage(id: String, onBack: () -> Unit) {
         Pages.DIGITS -> T.menuDigits
         Pages.WIDGET -> T.menuWidget
         Pages.DISMISS -> T.menuDismiss
+        Pages.VOICE -> T.menuVoice
         Pages.ALERT -> T.menuAlert
         Pages.WEATHER -> T.menuWeather
         Pages.CHANNELS -> T.menuChannels
@@ -259,6 +264,7 @@ private fun MorePage(id: String, onBack: () -> Unit) {
                 Pages.DIGITS -> DigitsPage()
                 Pages.WIDGET -> WidgetPage()
                 Pages.DISMISS -> DismissPage()
+                Pages.VOICE -> VoicePage()
                 Pages.ALERT -> AlertPage()
                 Pages.WEATHER -> WeatherPage()
                 Pages.CHANNELS -> ChannelsPage()
@@ -517,6 +523,69 @@ private fun DismissMini(id: String) {
             }
         }
     }
+}
+
+@Composable
+private fun VoicePage() {
+    val ctx = LocalContext.current
+    val s by Store.settings.collectAsState()
+    val alarms by Store.alarms.collectAsState()
+    val scope = rememberCoroutineScope()
+    val voice = remember { Voice(ctx) }
+    DisposableEffect(Unit) { onDispose { voice.shutdown() } }
+    var lang by remember { mutableStateOf<ua.otboi.app.i18n.Strings?>(null) }
+    var support by remember { mutableStateOf<Voice.Support?>(null) }
+    LaunchedEffect(Unit) {
+        lang = voice.language()
+        support = voice.support()
+    }
+    var speaking by remember { mutableStateOf(false) }
+    // Пример — для ближайшего будильника (с его описанием и напоминанием).
+    val next = remember(alarms) { Scheduler.next(alarms, java.time.ZonedDateTime.now())?.first }
+    val sample = VoiceText.build(lang ?: T, s, next, null)
+
+    ToggleRow(T.voiceToggle, T.voiceToggleHint, s.voice) { v -> Store.updateSettings { it.copy(voice = v) } }
+    if (s.voice) {
+        ToggleRow(T.voiceWeatherT, null, s.voiceWeather) { v -> Store.updateSettings { it.copy(voiceWeather = v) } }
+        ToggleRow(T.voiceAlertT, null, s.voiceAlert) { v -> Store.updateSettings { it.copy(voiceAlert = v) } }
+        ToggleRow(T.voiceNoteT, null, s.voiceNote) { v -> Store.updateSettings { it.copy(voiceNote = v) } }
+        ToggleRow(T.voiceRepeatT, T.voiceRepeatHint, s.voiceRepeat) { v -> Store.updateSettings { it.copy(voiceRepeat = v) } }
+    }
+    SectionLabel(T.voiceSample, Modifier.padding(top = 6.dp))
+    CardBox {
+        Row(verticalAlignment = Alignment.Top) {
+            Icon(Ic.speaker, null, tint = LocalAccent.current, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(12.dp))
+            Txt(sample, 15.sp, C.Text, lineHeight = 21.sp, modifier = Modifier.weight(1f))
+        }
+    }
+    PrimaryButton(if (speaking) T.stop else T.voiceListen, height = 50.dp, enabled = support != Voice.Support.NONE) {
+        if (speaking) {
+            voice.stop()
+            speaking = false
+        } else {
+            scope.launch {
+                speaking = true
+                val l = voice.language()
+                if (l != null) voice.say(VoiceText.build(l, Store.settings.value, next, null), l, alarm = false)
+                speaking = false
+            }
+        }
+    }
+    if (support == Voice.Support.ENGLISH_ONLY || support == Voice.Support.NONE) {
+        Txt(
+            if (support == Voice.Support.NONE) T.voiceNoEngine else T.voiceEnglishOnly,
+            13.sp, C.AmberText, lineHeight = 18.sp,
+        )
+        OutlineButton(T.voiceTtsSettings, height = 46.dp) {
+            runCatching {
+                ctx.startActivity(Intent("com.android.settings.TTS_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }.onFailure {
+                runCatching { ctx.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            }
+        }
+    }
+    Txt(T.voiceVibrationHint, 12.sp, C.Text3, lineHeight = 16.sp)
 }
 
 @Composable

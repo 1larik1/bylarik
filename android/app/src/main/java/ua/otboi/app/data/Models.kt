@@ -149,6 +149,12 @@ data class AppSettings(
     val dismissStyle: String = "buttons",
     /** Форма виджета: rect или round. */
     val widgetShape: String = "rect",
+    /** Голос при звонке и что в нём говорить. */
+    val voice: Boolean = false,
+    val voiceWeather: Boolean = true,
+    val voiceAlert: Boolean = true,
+    val voiceNote: Boolean = true,
+    val voiceRepeat: Boolean = false,
 )
 
 /** Способы выключить звонящий будильник. */

@@ -84,6 +84,23 @@ class Ringer(private val ctx: Context, private val sound: Sound) {
     private var vibrator: Vibrator? = null
     private var ramp: Job? = null
     private var restoreVolume = -1
+    /** Текущая громкость мелодии (растёт при «плавно») и приглушение на время голоса. */
+    @Volatile private var level = 1f
+    @Volatile private var ducked = false
+
+    private fun apply() {
+        val v = if (ducked) level * 0.12f else level
+        try {
+            player?.setVolume(v, v)
+        } catch (_: Exception) {
+        }
+    }
+
+    /** Приглушить мелодию, пока говорит голос, и вернуть громкость обратно. */
+    fun duck(on: Boolean) {
+        ducked = on
+        apply()
+    }
 
     fun start(scope: CoroutineScope) {
         if (!sound.vibrationOnly) {
@@ -101,6 +118,7 @@ class Ringer(private val ctx: Context, private val sound: Sound) {
                 }
             }
             val startVol = if (sound.gradual) 0.15f else 1f
+            level = startVol
             val started = startPlayer(ctx, candidates(ctx, sound.uri), startVol, looping = true)
             player = started?.first
             if (started != null && started.second > 0 && sound.uri.isNotBlank()) Store.addLog(T.soundFileGone)
@@ -109,11 +127,8 @@ class Ringer(private val ctx: Context, private val sound: Sound) {
                 ramp = scope.launch {
                     for (i in 1..15) {
                         delay(2_000)
-                        val v = 0.15f + 0.85f * i / 15f
-                        try {
-                            player?.setVolume(v, v)
-                        } catch (_: Exception) {
-                        }
+                        level = 0.15f + 0.85f * i / 15f
+                        apply()
                     }
                 }
             }
