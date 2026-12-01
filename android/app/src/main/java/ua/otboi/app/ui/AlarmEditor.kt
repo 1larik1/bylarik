@@ -59,17 +59,18 @@ fun AlarmEditor(initial: Alarm, isNew: Boolean, onClose: () -> Unit) {
     var days by remember { mutableStateOf(initial.days) }
     var rule by remember { mutableStateOf(initial.rule) }
     var sound by remember { mutableStateOf(initial.sound) }
-    var playing by remember { mutableStateOf(false) }
+    var label by remember { mutableStateOf(initial.label) }
+    var note by remember { mutableStateOf(initial.note) }
+    var remind by remember { mutableIntStateOf(initial.remindMin) }
+    // Новый будильник — сразу спрашиваем время.
+    var timeOpen by remember { mutableStateOf(isNew) }
+    var soundOpen by remember { mutableStateOf(false) }
+    val draft = initial.copy(hour = hour, minute = minute, days = days, rule = rule, enabled = true)
+    // Пропуск следующего звонка: действует, только пока время и дни те же.
+    var skip by remember { mutableStateOf(Scheduler.skipped(initial, ZonedDateTime.now()) != null) }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     DisposableEffect(Unit) { onDispose { Preview.stop() } }
-    LaunchedEffect(playing) {
-        if (playing) {
-            delay(15_000L)
-            Preview.stop()
-            playing = false
-        }
-    }
 
     // Выбор из мелодий телефона (стандартное окно Android).
     val pickRingtone = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
@@ -124,32 +125,26 @@ fun AlarmEditor(initial: Alarm, isNew: Boolean, onClose: () -> Unit) {
         ) {
             Txt(if (isNew) T.newAlarm else T.editAlarm, 20.sp, C.Text, FontWeight.SemiBold)
 
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
+            // Время: большое, по нажатию — отдельное окно с колёсиками или вводом.
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(C.Surface)
+                    .border(1.dp, C.StrokeDim, RoundedCornerShape(24.dp))
+                    .clickable { timeOpen = true }
+                    .padding(vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Wheel(24, hour) { hour = it }
-                Text(
-                    ":",
-                    color = accent,
-                    fontFamily = d.small,
-                    fontWeight = d.smallWeight,
-                    fontSize = (44f * d.smallScale).fixedSp(),
-                    modifier = Modifier.padding(horizontal = 6.dp),
-                )
-                Wheel(60, minute) { minute = it }
-            }
-
-            val preview = Scheduler.nextTime(
-                Alarm(0, hour, minute, days, true, rule),
-                ZonedDateTime.now(),
-            )
-            if (preview != null) {
-                Txt(
-                    "${Fmt.dayWord(preview, ZonedDateTime.now())} · ${Fmt.until(preview.toInstant().toEpochMilli() - System.currentTimeMillis())}",
-                    14.sp, C.Text2, align = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-                )
+                ClockText(draft.timeText, 72f * d.smallScale, d.small, d.smallWeight, C.Hero, accent)
+                val preview = Scheduler.nextTime(draft.copy(skipAt = 0L), ZonedDateTime.now())
+                if (preview != null) {
+                    Txt(
+                        "${Fmt.dayWord(preview, ZonedDateTime.now())} · ${Fmt.until(preview.toInstant().toEpochMilli() - System.currentTimeMillis())}",
+                        14.sp, C.Text2, align = TextAlign.Center,
+                    )
+                }
+                Txt(T.timeTapHint, 12.sp, C.Text3, align = TextAlign.Center)
             }
 
             SectionLabel(T.daysLabel)
@@ -179,6 +174,25 @@ fun AlarmEditor(initial: Alarm, isNew: Boolean, onClose: () -> Unit) {
                 days = it.second
             }
 
+            // Описание и напоминание
+            SectionLabel(T.labelSection)
+            InputField(label, { label = it.take(40) }, T.labelPlaceholder, Modifier.fillMaxWidth())
+            SectionLabel(T.noteSection)
+            InputField(note, { note = it.take(120) }, T.notePlaceholder, Modifier.fillMaxWidth())
+            Txt(T.remindLabel, 14.sp, C.Text2)
+            ChipRow(listOf(0, 15, 30, 60, 480), remind, { if (it == 0) T.remindOff else T.remindChip(it) }) { remind = it }
+            Txt(T.remindHint(remind), 12.sp, C.Text3, lineHeight = 16.sp)
+
+            // Пропустить следующий звонок (для повторяющихся будильников)
+            val nextPlain = Scheduler.nextTime(draft.copy(skipAt = 0L), ZonedDateTime.now())
+            if (!isNew && days.isNotEmpty() && nextPlain != null) {
+                ToggleRow(
+                    T.skipNextTitle,
+                    T.skipNextHint(Fmt.dayWord(nextPlain, ZonedDateTime.now()).replaceFirstChar { it.lowercase(T.locale) } + ", " + draft.timeText),
+                    skip,
+                ) { skip = it }
+            }
+
             SectionLabel(T.ifAlertLabel)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 AlertRule.entries.forEach { r ->
@@ -187,7 +201,7 @@ fun AlarmEditor(initial: Alarm, isNew: Boolean, onClose: () -> Unit) {
             }
 
             SectionLabel(T.soundLabel)
-            CardBox {
+            CardBox(onClick = { soundOpen = true }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         if (sound.vibrationOnly) Ic.vibrate else Ic.music, null,
@@ -195,61 +209,7 @@ fun AlarmEditor(initial: Alarm, isNew: Boolean, onClose: () -> Unit) {
                     )
                     Spacer(Modifier.width(12.dp))
                     Txt(sound.displayName, 15.sp, C.Text, FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
-                    if (!sound.vibrationOnly) {
-                        Spacer(Modifier.width(8.dp))
-                        Row(
-                            Modifier
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(C.PurpleDeep)
-                                .clickable {
-                                    if (playing) {
-                                        Preview.stop()
-                                        playing = false
-                                    } else {
-                                        playing = Preview.play(ctx, sound.uri)
-                                    }
-                                }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(if (playing) Ic.stop else Ic.play, null, tint = C.PurplePale, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Txt(if (playing) T.stop else T.preview, 13.sp, C.PurplePale, FontWeight.SemiBold)
-                        }
-                    }
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SoundChoice(T.soundFromPhone, Ic.music, !sound.vibrationOnly && !sound.file, Modifier.weight(1f)) {
-                    Preview.stop()
-                    playing = false
-                    val current = if (sound.uri.isBlank() || sound.vibrationOnly || sound.file) {
-                        Settings.System.DEFAULT_ALARM_ALERT_URI
-                    } else {
-                        Uri.parse(sound.uri)
-                    }
-                    val i = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
-                        .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
-                        .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-                        .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-                        .putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, Settings.System.DEFAULT_ALARM_ALERT_URI)
-                        .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, current)
-                        .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, T.soundPickTitle)
-                    runCatching { pickRingtone.launch(i) }
-                }
-                SoundChoice(T.soundFromFile, Ic.folder, sound.file && !sound.vibrationOnly, Modifier.weight(1f)) {
-                    Preview.stop()
-                    playing = false
-                    runCatching { pickFile.launch(arrayOf("audio/*")) }
-                }
-                SoundChoice(T.soundVibrationOnly, Ic.vibrate, sound.vibrationOnly, Modifier.weight(1f)) {
-                    Preview.stop()
-                    playing = false
-                    sound = if (sound.vibrationOnly) {
-                        sound.copy(uri = "", name = "", file = false)
-                    } else {
-                        sound.copy(uri = Sound.NONE, name = "", vibrate = true, file = false)
-                    }
+                    Icon(Ic.chevron, null, tint = C.Text3, modifier = Modifier.size(18.dp))
                 }
             }
             if (!sound.vibrationOnly) {
@@ -261,7 +221,16 @@ fun AlarmEditor(initial: Alarm, isNew: Boolean, onClose: () -> Unit) {
 
             PrimaryButton(T.save) {
                 Preview.stop()
-                Store.upsertAlarm(initial.copy(hour = hour, minute = minute, days = days, rule = rule, sound = sound, enabled = true))
+                val base = initial.copy(
+                    hour = hour, minute = minute, days = days, rule = rule, sound = sound, enabled = true,
+                    label = label.trim(), note = note.trim(), remindMin = remind, skipAt = 0L,
+                )
+                val skipAt = if (skip && days.isNotEmpty()) {
+                    Scheduler.nextTime(base, ZonedDateTime.now())?.toInstant()?.toEpochMilli() ?: 0L
+                } else {
+                    0L
+                }
+                Store.upsertAlarm(base.copy(skipAt = skipAt))
                 Scheduler.rescheduleAll(ctx)
                 onClose()
             }
@@ -283,24 +252,36 @@ fun AlarmEditor(initial: Alarm, isNew: Boolean, onClose: () -> Unit) {
             }
         }
     }
-}
 
-@Composable
-private fun SoundChoice(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val accent = LocalAccent.current
-    val shape = RoundedCornerShape(16.dp)
-    Column(
-        modifier
-            .clip(shape)
-            .background(if (selected) C.Surface2 else C.Surface)
-            .border(1.dp, if (selected) accent else C.StrokeDim, shape)
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp, horizontal = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(icon, null, tint = if (selected) accent else C.Text3, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.height(6.dp))
-        Txt(label, 12.sp, if (selected) C.Text else C.Text2, FontWeight.SemiBold, align = TextAlign.Center, maxLines = 2)
+    if (timeOpen) {
+        TimeDialog(hour, minute, days, onDone = { h, m ->
+            hour = h
+            minute = m
+            timeOpen = false
+        }, onCancel = { timeOpen = false })
+    }
+    if (soundOpen) {
+        SoundPicker(
+            current = sound,
+            onPick = { sound = it },
+            onPhone = {
+                val current = if (sound.uri.isBlank() || sound.vibrationOnly || sound.file || sound.builtin != null) {
+                    Settings.System.DEFAULT_ALARM_ALERT_URI
+                } else {
+                    Uri.parse(sound.uri)
+                }
+                val i = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, Settings.System.DEFAULT_ALARM_ALERT_URI)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, current)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, T.soundPickTitle)
+                runCatching { pickRingtone.launch(i) }
+            },
+            onFile = { runCatching { pickFile.launch(arrayOf("audio/*")) } },
+            onClose = { soundOpen = false },
+        )
     }
 }
 
@@ -346,54 +327,6 @@ private fun RuleRow(rule: AlertRule, selected: Boolean, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Txt(rule.title, 15.sp, C.Text, FontWeight.SemiBold)
             Txt(rule.description, 12.sp, C.Text3, lineHeight = 16.sp)
-        }
-    }
-}
-
-/** Барабан с цифрами (бесконечная прокрутка, доводка к центру). */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun Wheel(count: Int, value: Int, onChange: (Int) -> Unit) {
-    val d = LocalDigits.current
-    val itemH = 64.dp
-    val loops = 200
-    val state = rememberLazyListState(initialFirstVisibleItemIndex = (loops / 2) * count + value)
-    val fling = rememberSnapFlingBehavior(lazyListState = state)
-    val itemPx = with(LocalDensity.current) { itemH.toPx() }
-    val centered by remember {
-        derivedStateOf {
-            state.firstVisibleItemIndex + if (state.firstVisibleItemScrollOffset > itemPx / 2) 1 else 0
-        }
-    }
-    LaunchedEffect(centered) { onChange(centered % count) }
-
-    Box(Modifier.width(112.dp).height(itemH * 3), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(itemH)
-                .clip(RoundedCornerShape(18.dp))
-                .background(C.Surface2)
-        )
-        LazyColumn(
-            state = state,
-            flingBehavior = fling,
-            contentPadding = PaddingValues(vertical = itemH),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            items(count * loops) { i ->
-                Box(Modifier.height(itemH).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Text(
-                        Fmt.two(i % count),
-                        color = if (i == centered) C.Hero else C.Muted,
-                        fontFamily = d.small,
-                        fontWeight = d.smallWeight,
-                        fontSize = (44f * d.smallScale).fixedSp(),
-                        maxLines = 1,
-                    )
-                }
-            }
         }
     }
 }

@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.4.1
+
+- **Description and reminder for each alarm.** The description ("Work", "Classes") shows in the list and on the ringing screen. The reminder ("Take the keys") shows big on the ringing screen.
+- **Heads-up in advance:** 15 or 30 minutes, 1 hour, or 8 hours before ("time for bed"). The notification has **Skip this one**. You can also skip the next alarm from the editor.
+- **Eight built-in sounds:** Dawn, Chimes, Marimba, Morning, Drops, Beacon, Pulse and Classic. They were synthesized for bylarik, so there are no licensing questions. New alarms start with Dawn.
+- **A separate time window:** wheels, or type the hours and minutes on the keyboard.
+- **Dark themes only:** Night and Ocean stay; Midnight, Emerald, Ember, Sakura, Gold and Charcoal are new. Graphite and Light are gone; if you used them, you're switched to Night.
+- **Round widget.** Choose the shape in More → Widget. The ring around the clock turns amber or red during an alert.
+- **Five ways to stop the alarm:** buttons, iPhone-style (big Snooze and slide to stop), hold, solve a sum, or shake the phone. Each can be tried without sound. With the sum and the shake, the notification has no Stop button.
+- **More is now a menu.** Every section opens on its own screen.
+- Version numbers now go 1.4.1, 1.4.2 and so on.
+
 ## 1.4.0
 
 - A home screen widget: the clock and date, your next alarm and the alert status. Tap the status to check right away; tap anywhere else to open the app. It refreshes on its own while you use the phone and does nothing while the screen is off. Add it from **More → Widget** or from the home screen's widget list. It follows the app's theme.

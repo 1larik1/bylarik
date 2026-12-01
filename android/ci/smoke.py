@@ -208,6 +208,46 @@ def open_tab(name):
     return tap(name, exact=True, wait=3)
 
 
+def hide_ime():
+    """Спрятать клавиатуру, только если она открыта (иначе «назад» закроет окно)."""
+    if "mInputShown=true" in shell("dumpsys input_method", timeout=30).stdout:
+        shell("input keyevent KEYCODE_BACK")
+        time.sleep(1)
+
+
+def find_all(text, exact=True):
+    root = dump()
+    out = []
+    if root is None:
+        return out
+    for n in root.iter("node"):
+        t = n.get("text") or ""
+        d = n.get("content-desc") or ""
+        if (t == text or d == text) if exact else (text in t or text in d):
+            x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds", "")))
+            out.append(((x1 + x2) // 2, (y1 + y2) // 2))
+    return out
+
+
+def open_more(tab, item, back="Назад"):
+    """«Ещё» → раздел. Если открыт другой раздел — сначала назад в меню."""
+    open_tab(tab)
+    for _ in range(2):
+        b = find(back, exact=True)
+        if not b:
+            break
+        shell(f"input tap {b[0]} {b[1]}")
+        time.sleep(1.5)
+    p = scroll_to(item)
+    if not p:
+        problems.append(f"в «{tab}» нет раздела «{item}»")
+        return False
+    shell(f"input tap {p[0]} {p[1]}")
+    log(f"открыл раздел «{item}»")
+    time.sleep(2)
+    return True
+
+
 def settle():
     shell("settings put system screen_off_timeout 600000")
     log("жду, пока система успокоится после загрузки")
@@ -240,6 +280,20 @@ def grant():
     shell(f"appops set {PKG} REQUEST_INSTALL_PACKAGES allow")
 
 
+def stop_ringing(dismiss_label):
+    """Выключить звонок: кнопкой или, если стоит «Как на iPhone», провести по полоске."""
+    s = find("Проведи, чтобы выключить", exact=True)
+    if s:
+        y = s[1]
+        shell(f"input swipe 150 {y} {W - 60} {y} 700")
+        log("провёл по полоске «Проведи, чтобы выключить»")
+        time.sleep(3)
+        if ringing():
+            problems.append("свайп по полоске не выключил будильник")
+        return
+    tap(dismiss_label, exact=True, wait=3)
+
+
 def test_alarm(button, wake_label, dismiss_label, prefix, main_tab, not_today):
     """Тестовый будильник при выключенном экране: звонит, или ждёт отбоя (если сейчас тревога)."""
     p = scroll_to(button)
@@ -263,7 +317,7 @@ def test_alarm(button, wake_label, dismiss_label, prefix, main_tab, not_today):
     if rang:
         log("БУДИЛЬНИК ЗВОНИТ поверх блокировки")
         shot(f"{prefix}_zvonit")
-        tap(dismiss_label, exact=True, wait=3)
+        stop_ringing(dismiss_label)
         return
     n = notif_text()
     shell("input keyevent KEYCODE_WAKEUP")
@@ -284,7 +338,7 @@ def test_alarm(button, wake_label, dismiss_label, prefix, main_tab, not_today):
                 break
         if ringing():
             shot(f"{prefix}_zvonit")
-            tap(dismiss_label, exact=True, wait=3)
+            stop_ringing(dismiss_label)
         else:
             problems.append("кнопка «разбудить сейчас» не включила звонок")
             # Снимаем ожидание, чтобы не мешало дальше.
@@ -360,7 +414,8 @@ def prompt_test():
 
 def widget_test():
     """Кнопка «Добавить на главный экран» → окно launcher → виджет на главном экране."""
-    open_tab("Ещё")
+    open_more("Ещё", "Виджет")
+    shot("06_ru_vidzhet_razdel")
     p = scroll_to("Добавить на главный экран")
     if not p:
         shot("06a_vidzhet_net_knopki")
@@ -389,11 +444,23 @@ def widget_test():
     log("на главном экране телефона: " + " / ".join(texts()[:30]))
     shell(f"am start -W -n {PKG}/.ui.MainActivity")
     time.sleep(4)
-    open_tab("Ещё")
+    open_more("Ещё", "Виджет")
     if scroll_to("Виджет уже на главном экране"):
         shot("06c_vidzhet_v_eshche")
     elif bound:
         problems.append("«Ещё» не видит добавленный виджет")
+    # Круглый виджет.
+    if tap("Круглый", exact=True, wait=3):
+        shell("input keyevent KEYCODE_HOME")
+        time.sleep(4)
+        shot("06d_vidzhet_kruglyi")
+        log("круглый виджет: " + " / ".join(texts()[:20]))
+        shell(f"am start -W -n {PKG}/.ui.MainActivity")
+        time.sleep(3)
+        open_more("Ещё", "Виджет")
+        tap("Прямоугольный", exact=True, wait=2)
+    else:
+        problems.append("нет выбора «Круглый» для виджета")
     check("виджет")
 
 
@@ -435,23 +502,70 @@ def check_mode():
     widget_test()
     open_tab("Будильники")
 
-    # 2. Редактор: звук.
+    # 2. Редактор: время (отдельное окно, ввод с клавиатуры), мелодии, описание, напоминание.
     if tap("Пн–Пт", wait=3):
         shot("03_ru_redaktor")
-        if scroll_to("Плавно нарастает"):
+        if tap("нажми, чтобы изменить", exact=True, wait=2):
+            shot("03a_ru_vremya_kolesiki")
+            if tap("Ввести", exact=True, wait=2):
+                shell("input text 06")
+                time.sleep(1)
+                shell("input text 45")
+                time.sleep(1)
+                shot("03b_ru_vremya_vvod")
+                hide_ime()
+                tap("Готово", exact=True, wait=2)
+                if find("06:45", exact=True):
+                    log("время введено с клавиатуры: 06:45")
+                else:
+                    problems.append("ввод времени с клавиатуры не сработал")
+                    log("в редакторе: " + " / ".join(texts()[:15]))
+            else:
+                problems.append("в окне времени нет «Ввести»")
+        else:
+            problems.append("не открылось окно выбора времени")
+        p = scroll_to("Например: работа, пары")
+        if p:
+            shell(f"input tap {p[0]} {p[1]}")
+            time.sleep(1)
+            shell("input text Gym")
+            time.sleep(1)
+            hide_ime()
+        p = scroll_to("Что напомнить, когда зазвонит")
+        if p:
+            shell(f"input tap {p[0]} {p[1]}")
+            time.sleep(1)
+            shell("input text Take%sthe%skeys")
+            time.sleep(1)
+            hide_ime()
+        tap("за 30 мин", exact=True, wait=1)
+        shot("03c_ru_opisanie")
+        p = scroll_to("Плавно нарастает")
+        if p:
             shot("04_ru_zvuk")
         else:
             problems.append("нет раздела звука в редакторе")
-        p = find("Послушать", exact=True)
-        if p:
-            shell(f"input tap {p[0]} {p[1]}")
-            time.sleep(2)
-            check("прослушивание мелодии")
-            p = find("Стоп", exact=True)
+        if tap("Мелодия телефона", exact=True, wait=3):
+            shot("04a_ru_melodii")
+            if tap("Маримба", exact=True, wait=3):
+                check("встроенная мелодия")
+                shot("04b_ru_marimba")
+            else:
+                problems.append("нет встроенной мелодии «Маримба»")
+            tap("Готово", exact=True, wait=2)
+        else:
+            problems.append("не открылось окно выбора мелодии")
+        if not tap("Сохранить", exact=True, wait=3):
+            p = scroll_to("Сохранить")
             if p:
                 shell(f"input tap {p[0]} {p[1]}")
-        shell("input keyevent KEYCODE_BACK")
-        time.sleep(2)
+                time.sleep(3)
+        shot("04c_ru_posle_sohraneniya")
+        if find("Gym · Пн–Пт", exact=True):
+            log("описание будильника на главном экране есть")
+        else:
+            problems.append("описание будильника не видно в списке")
+            log("на главном: " + " / ".join(texts()[:25]))
     else:
         problems.append("не открылся редактор будильника")
     check("редактор")
@@ -462,10 +576,11 @@ def check_mode():
     shot("05_ru_novosti")
     open_tab("Ещё")
     shot("06_ru_eshche")
-    if scroll_to("Тема"):
-        shot("07_ru_temy")
-    for theme, name in (("Светлая", "light"), ("Графит", "graphite"), ("Океан", "ocean"), ("Ночь", "night")):
-        open_tab("Ещё")
+    open_more("Ещё", "Темы")
+    shot("07_ru_temy")
+    for theme, name in (("Изумруд", "emerald"), ("Закат", "ember"), ("Сакура", "sakura"), ("Полночь", "midnight"),
+                        ("Золото", "gold"), ("Уголь", "mono"), ("Океан", "ocean"), ("Ночь", "night")):
+        open_more("Ещё", "Темы")
         p = scroll_to(theme)
         if not p:
             problems.append(f"нет темы «{theme}»")
@@ -475,13 +590,40 @@ def check_mode():
         open_tab("Будильники")
         time.sleep(2)
         shot(f"08_tema_{name}")
-        if name == "light":
+        if name == "ember":
             shell("input keyevent KEYCODE_HOME")
             time.sleep(3)
-            shot("08b_vidzhet_svetlyi")
+            shot("08b_vidzhet_zakat")
             shell(f"am start -W -n {PKG}/.ui.MainActivity")
             time.sleep(3)
+    for t in ("Графит", "Светлая"):
+        if find(t, exact=True):
+            problems.append(f"тема «{t}» должна была исчезнуть")
     check("темы")
+    for item, name in (("Цифры", "cifry"), ("Если тревога", "trevoga"), ("Погода", "pogoda"),
+                       ("Telegram-каналы", "kanaly"), ("Версия и обновления", "versiya"), ("Готовность", "gotovnost")):
+        if open_more("Ещё", item):
+            shot(f"09_ru_{name}")
+    # Как выключать будильник: превью каждого способа.
+    if open_more("Ещё", "Как выключать будильник"):
+        shot("09_ru_vyklyuchenie")
+        for i, name in ((1, "iphone"), (2, "uderzhanie"), (3, "primer"), (4, "vstryahnut")):
+            tries = find_all("Попробовать")
+            if len(tries) <= i:
+                p = scroll_to("Встряхнуть")
+                tries = find_all("Попробовать")
+            if len(tries) > i:
+                x, y = tries[i]
+                shell(f"input tap {x} {y}")
+                time.sleep(3)
+                shot(f"09v_ru_proba_{name}")
+                shell("input keyevent KEYCODE_BACK")
+                time.sleep(2)
+            else:
+                problems.append(f"нет «Попробовать» для способа {name}")
+        check("способы выключения")
+        # Для теста ставим «Как на iPhone» — проверим выключение свайпом.
+        tap("Как на iPhone", exact=True, wait=2)
     open_tab("Ещё")
     if scroll_to("Удалить приложение"):
         shot("09_ru_udalit")
@@ -489,10 +631,12 @@ def check_mode():
         problems.append("нет кнопки удаления")
     check("ещё")
 
-    # 4. Тестовый будильник (русский).
-    open_tab("Ещё")
+    # 4. Тестовый будильник (русский), выключаем свайпом «как на iPhone».
+    open_more("Ещё", "Проверка")
     test_alarm("Тестовый будильник через минуту", "Разбудить сейчас", "Выключить", "10_ru", "Будильники", "Сегодня не будить")
     check("тестовый будильник")
+    if open_more("Ещё", "Как выключать будильник"):
+        tap("Кнопки", exact=True, wait=2)
 
     # 5. Украинский и английский: главный экран и «Ещё».
     set_lang("uk-UA")
@@ -514,24 +658,24 @@ def check_mode():
         problems.append("en: не открылся редактор")
     open_tab("More")
     shot("16_en_more")
-    if scroll_to("Theme"):
+    if open_more("More", "Themes", back="Back"):
         shot("17_en_themes")
     open_tab("Place")
     shot("18_en_place")
-    open_tab("More")
-    p = scroll_to("Light")
-    if p:
-        shell(f"input tap {p[0]} {p[1]}")
-        time.sleep(2)
-        open_tab("Alarms")
-        time.sleep(2)
-        shot("18b_en_light")
-        open_tab("More")
-        p = scroll_to("Night")
+    if open_more("More", "Themes", back="Back"):
+        p = scroll_to("Sakura")
         if p:
             shell(f"input tap {p[0]} {p[1]}")
             time.sleep(2)
-    open_tab("More")
+            open_tab("Alarms")
+            time.sleep(2)
+            shot("18b_en_sakura")
+            open_more("More", "Themes", back="Back")
+            p = scroll_to("Night")
+            if p:
+                shell(f"input tap {p[0]} {p[1]}")
+                time.sleep(2)
+    open_more("More", "Test", back="Back")
     test_alarm("Test alarm in one minute", "Wake me now", "Dismiss", "19_en", "Alarms", "Don't wake me today")
     check("английский")
     shot("20_konets")

@@ -221,15 +221,15 @@ fun Toggle(on: Boolean, onChange: (Boolean) -> Unit, description: String? = null
 }
 
 @Composable
-fun PrimaryButton(text: String, modifier: Modifier = Modifier, height: Dp = 54.dp, onClick: () -> Unit) {
+fun PrimaryButton(text: String, modifier: Modifier = Modifier, height: Dp = 54.dp, enabled: Boolean = true, onClick: () -> Unit) {
     val accent = LocalAccent.current
     Box(
         modifier
             .fillMaxWidth()
             .height(height)
             .clip(RoundedCornerShape(height / 2))
-            .background(accent)
-            .clickable(onClick = onClick),
+            .background(if (enabled) accent else accent.copy(alpha = 0.35f))
+            .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Txt(text, 16.sp, C.OnAccent, FontWeight.SemiBold)

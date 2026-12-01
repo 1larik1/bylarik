@@ -46,18 +46,6 @@ object Palettes {
         amber = 0xFFFFB547, amberText = 0xFFFFD08A, amberBg = 0xFF261A07,
         grey = 0xFF16121F, nav = 0xFF07050C, navStroke = 0xFF1A1426,
     )
-    val graphite = Palette(
-        id = "graphite", light = false,
-        bg = 0xFF111214, surface = 0xFF1A1B1E, surface2 = 0xFF212226, sheet = 0xFF16171A,
-        stroke = 0xFF33353B, strokeDim = 0xFF26282D, strokeOff = 0xFF1F2024, chip = 0xFF3D4047,
-        text = 0xFFEDEEF0, text2 = 0xFFB4B7BE, text3 = 0xFF8B8F98, muted = 0xFF5D616B, track = 0xFF2A2C31,
-        accent = 0xFFFF8A4C, accentDeep = 0xFF3A2418, accentLight = 0xFFFFAD80, accentPale = 0xFFFFD2BA, onAccent = 0xFF1C0F07,
-        hero = 0xFFFFFFFF, ghost = 0xFF2C2E33, dim = 0xFF52555D,
-        mint = 0xFF5EEAD4, mintText = 0xFF9EF0D6, mintBg = 0xFF10201C,
-        red = 0xFFFF5470, redText = 0xFFFFA2B3, redBg = 0xFF2B1318, redBorder = 0xFF4A1E27,
-        amber = 0xFFFFC14D, amberText = 0xFFFFD88F, amberBg = 0xFF2A1F0B,
-        grey = 0xFF1F2024, nav = 0xFF0C0D0F, navStroke = 0xFF232529,
-    )
     val ocean = Palette(
         id = "ocean", light = false,
         bg = 0xFF03101A, surface = 0xFF0A1A26, surface2 = 0xFF0E2232, sheet = 0xFF071520,
@@ -70,19 +58,80 @@ object Palettes {
         amber = 0xFFFFB547, amberText = 0xFFFFD08A, amberBg = 0xFF2A1D0A,
         grey = 0xFF0F2232, nav = 0xFF020B12, navStroke = 0xFF10263A,
     )
-    val light = Palette(
-        id = "light", light = true,
-        bg = 0xFFF6F4FA, surface = 0xFFFFFFFF, surface2 = 0xFFF3EEFC, sheet = 0xFFFFFFFF,
-        stroke = 0xFFE1D8F0, strokeDim = 0xFFECE6F5, strokeOff = 0xFFEFEBF5, chip = 0xFFD6C9EC,
-        text = 0xFF17121F, text2 = 0xFF51486A, text3 = 0xFF7B7292, muted = 0xFFB3ABC4, track = 0xFFE6E0EF,
-        accent = 0xFF8B3DF0, accentDeep = 0xFFEBDDFD, accentLight = 0xFF7C3AED, accentPale = 0xFF5B21B6, onAccent = 0xFFFFFFFF,
-        hero = 0xFF17121F, ghost = 0xFFE2DCEE, dim = 0xFFC6BED6,
-        mint = 0xFF0F9F86, mintText = 0xFF0A7563, mintBg = 0xFFDDF4EE,
-        red = 0xFFE11D48, redText = 0xFFB8123A, redBg = 0xFFFDE6EC, redBorder = 0xFFF6C2CF,
-        amber = 0xFFD97706, amberText = 0xFF925404, amberBg = 0xFFFEF1D6,
-        grey = 0xFFECE8F2, nav = 0xFFFFFFFF, navStroke = 0xFFECE6F5,
+    val emerald = Palette(
+        id = "emerald", light = false,
+        bg = 0xFF040907, surface = 0xFF0A1712, surface2 = 0xFF0C241B, sheet = 0xFF07110E,
+        stroke = 0xFF184837, strokeDim = 0xFF132D23, strokeOff = 0xFF0F1F19, chip = 0xFF205F48,
+        text = 0xFFEDFCF7, text2 = 0xFFACC8BE, text3 = 0xFF88A59A, muted = 0xFF597369, track = 0xFF132D23,
+        accent = 0xFF34D399, accentDeep = 0xFF0F3527, accentLight = 0xFF71E0B8, accentPale = 0xFFB8F0DB, onAccent = 0xFF071D15,
+        hero = 0xFFFFFFFF, ghost = 0xFF18382C, dim = 0xFF455E55,
+        mint = 0xFF5EEAD4, mintText = 0xFF9EF0D6, mintBg = 0xFF0F1F1B,
+        red = 0xFFFF4D6D, redText = 0xFFFF9EB0, redBg = 0xFF2A0D16, redBorder = 0xFF4A1726,
+        amber = 0xFFFFB547, amberText = 0xFFFFD08A, amberBg = 0xFF261A07,
+        grey = 0xFF0F1F19, nav = 0xFF020504, navStroke = 0xFF0F241C,
     )
-    val all = listOf(night, graphite, ocean, light)
+    val ember = Palette(
+        id = "ember", light = false,
+        bg = 0xFF090504, surface = 0xFF170D0A, surface2 = 0xFF24130C, sheet = 0xFF110A07,
+        stroke = 0xFF482518, strokeDim = 0xFF2D1A13, strokeOff = 0xFF1F130F, chip = 0xFF5F3120,
+        text = 0xFFFCF1ED, text2 = 0xFFC8B4AC, text3 = 0xFFA59088, muted = 0xFF736059, track = 0xFF2D1A13,
+        accent = 0xFFFF7A45, accentDeep = 0xFF3F1F12, accentLight = 0xFFFFA27D, accentPale = 0xFFFFD0BE, onAccent = 0xFF1D0D07,
+        hero = 0xFFFFFFFF, ghost = 0xFF382018, dim = 0xFF5E4C45,
+        mint = 0xFF5EEAD4, mintText = 0xFF9EF0D6, mintBg = 0xFF0F1F1B,
+        red = 0xFFFF4D6D, redText = 0xFFFF9EB0, redBg = 0xFF2A0D16, redBorder = 0xFF4A1726,
+        amber = 0xFFFFB547, amberText = 0xFFFFD08A, amberBg = 0xFF261A07,
+        grey = 0xFF1F130F, nav = 0xFF050302, navStroke = 0xFF24150F,
+    )
+    val sakura = Palette(
+        id = "sakura", light = false,
+        bg = 0xFF090406, surface = 0xFF170A10, surface2 = 0xFF230D17, sheet = 0xFF11080C,
+        stroke = 0xFF471A2F, strokeDim = 0xFF2C141F, strokeOff = 0xFF1F0F16, chip = 0xFF5D223E,
+        text = 0xFFFCEEF4, text2 = 0xFFC7ADB9, text3 = 0xFFA48996, muted = 0xFF725A65, track = 0xFF2C141F,
+        accent = 0xFFF472B6, accentDeep = 0xFF3D1C2D, accentLight = 0xFFF79CCC, accentPale = 0xFFFBCEE5, onAccent = 0xFF1D0711,
+        hero = 0xFFFFFFFF, ghost = 0xFF361927, dim = 0xFF5E4651,
+        mint = 0xFF5EEAD4, mintText = 0xFF9EF0D6, mintBg = 0xFF0F1F1B,
+        red = 0xFFFF4D6D, redText = 0xFFFF9EB0, redBg = 0xFF2A0D16, redBorder = 0xFF4A1726,
+        amber = 0xFFFFB547, amberText = 0xFFFFD08A, amberBg = 0xFF261A07,
+        grey = 0xFF1F0F16, nav = 0xFF050203, navStroke = 0xFF231019,
+    )
+    val midnight = Palette(
+        id = "midnight", light = false,
+        bg = 0xFF03040A, surface = 0xFF090C18, surface2 = 0xFF0B0F26, sheet = 0xFF070912,
+        stroke = 0xFF161F4B, strokeDim = 0xFF12162E, strokeOff = 0xFF0E1120, chip = 0xFF1D2863,
+        text = 0xFFEDEFFD, text2 = 0xFFABB0CA, text3 = 0xFF878CA6, muted = 0xFF585C74, track = 0xFF12162E,
+        accent = 0xFF7C8CFF, accentDeep = 0xFF1E2240, accentLight = 0xFFA3AEFF, accentPale = 0xFFD1D7FF, onAccent = 0xFF070B1D,
+        hero = 0xFFFFFFFF, ghost = 0xFF161C39, dim = 0xFF434860,
+        mint = 0xFF5EEAD4, mintText = 0xFF9EF0D6, mintBg = 0xFF0F1F1B,
+        red = 0xFFFF4D6D, redText = 0xFFFF9EB0, redBg = 0xFF2A0D16, redBorder = 0xFF4A1726,
+        amber = 0xFFFFB547, amberText = 0xFFFFD08A, amberBg = 0xFF261A07,
+        grey = 0xFF0E1120, nav = 0xFF020205, navStroke = 0xFF0E1225,
+    )
+    val gold = Palette(
+        id = "gold", light = false,
+        bg = 0xFF090704, surface = 0xFF17130A, surface2 = 0xFF241C0C, sheet = 0xFF110E07,
+        stroke = 0xFF483818, strokeDim = 0xFF2D2413, strokeOff = 0xFF1F1A0F, chip = 0xFF5F4A20,
+        text = 0xFFFCF7ED, text2 = 0xFFC8BFAC, text3 = 0xFFA59B88, muted = 0xFF736A59, track = 0xFF2D2413,
+        accent = 0xFFF5B83D, accentDeep = 0xFF3D2E11, accentLight = 0xFFF8CD77, accentPale = 0xFFFCE6BB, onAccent = 0xFF1D1507,
+        hero = 0xFFFFFFFF, ghost = 0xFF382D18, dim = 0xFF5E5645,
+        mint = 0xFF5EEAD4, mintText = 0xFF9EF0D6, mintBg = 0xFF0F1F1B,
+        red = 0xFFFF4D6D, redText = 0xFFFF9EB0, redBg = 0xFF2A0D16, redBorder = 0xFF4A1726,
+        amber = 0xFFFFB547, amberText = 0xFFFFD08A, amberBg = 0xFF261A07,
+        grey = 0xFF1F1A0F, nav = 0xFF050402, navStroke = 0xFF241D0F,
+    )
+    val mono = Palette(
+        id = "mono", light = false,
+        bg = 0xFF000000, surface = 0xFF111111, surface2 = 0xFF181818, sheet = 0xFF0C0C0C,
+        stroke = 0xFF303030, strokeDim = 0xFF202020, strokeOff = 0xFF171717, chip = 0xFF404040,
+        text = 0xFFF5F5F5, text2 = 0xFFBABABA, text3 = 0xFF969696, muted = 0xFF666666, track = 0xFF202020,
+        accent = 0xFFE6E6EA, accentDeep = 0xFF333333, accentLight = 0xFFEEEEF0, accentPale = 0xFFF6F6F8, onAccent = 0xFF121212,
+        hero = 0xFFFFFFFF, ghost = 0xFF282828, dim = 0xFF525252,
+        mint = 0xFF5EEAD4, mintText = 0xFF9EF0D6, mintBg = 0xFF0F1F1B,
+        red = 0xFFFF4D6D, redText = 0xFFFF9EB0, redBg = 0xFF2A0D16, redBorder = 0xFF4A1726,
+        amber = 0xFFFFB547, amberText = 0xFFFFD08A, amberBg = 0xFF261A07,
+        grey = 0xFF171717, nav = 0xFF050506, navStroke = 0xFF1A1A1A,
+    )
+    /** Только тёмные темы. «Графит» и «Светлая» убраны в 1.4.1 — их настройка переносится на «Ночь». */
+    val all = listOf(night, ocean, midnight, emerald, ember, sakura, gold, mono)
     fun byId(id: String): Palette = all.firstOrNull { it.id == id } ?: night
 }
 

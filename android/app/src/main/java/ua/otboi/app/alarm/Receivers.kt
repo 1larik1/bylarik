@@ -23,6 +23,23 @@ class AlarmReceiver : BroadcastReceiver() {
                     .putExtra(WakeService.EXTRA_ALARM, intent.getLongExtra(Scheduler.EXTRA_ALARM, Scheduler.TEST_ID))
             )
             Scheduler.ACTION_DEADLINE -> WakeService.start(context, WakeService.ACTION_RESUME)
+            Scheduler.ACTION_REMIND -> {
+                val id = intent.getLongExtra(Scheduler.EXTRA_ALARM, 0L)
+                val planned = intent.getLongExtra(Scheduler.EXTRA_PLANNED, 0L)
+                Store.alarms.value.firstOrNull { it.id == id }?.let { a ->
+                    if (a.enabled && planned > System.currentTimeMillis()) Notifs.reminder(context, a, planned)
+                }
+                Scheduler.rescheduleAll(context)
+            }
+            Scheduler.ACTION_SKIP -> {
+                val id = intent.getLongExtra(Scheduler.EXTRA_ALARM, 0L)
+                val planned = intent.getLongExtra(Scheduler.EXTRA_PLANNED, 0L)
+                Notifs.cancelReminder(context, id)
+                Store.alarms.value.firstOrNull { it.id == id }?.let { a ->
+                    Scheduler.skipNext(context, id, planned)
+                    Store.addLog(ua.otboi.app.i18n.T.lSkippedOnce(a.title))
+                }
+            }
         }
     }
 }

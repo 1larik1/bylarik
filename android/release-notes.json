@@ -1,6 +1,6 @@
 {
-  "version": "1.4.0",
-  "uk": "Віджет на головний екран: годинник, найближчий будильник і статус тривоги. На головному екрані застосунку тепер видно поточний час і дату. А коли виходить нова версія, застосунок сам запропонує оновитися, щойно його відкриєш.",
-  "ru": "Виджет на главный экран: часы, ближайший будильник и статус тревоги. На главном экране приложения теперь видно текущее время и дату. А когда выходит новая версия, приложение само предложит обновиться, как только его откроешь.",
-  "en": "A home screen widget with the clock, your next alarm and the alert status. The app's main screen now shows the current time and date. And when a new version is out, the app offers to update as soon as you open it."
+  "version": "1.4.1",
+  "uk": "У будильника тепер є опис і нагадування: його видно, коли дзвонить, а заздалегідь може прийти сповіщення (у ньому можна пропустити один раз). Вісім своїх мелодій. Час можна вибрати коліщатами або ввести з клавіатури. Шість нових темних тем замість «Графіту» і «Світлої». Круглий віджет. П’ять способів вимкнути будильник, зокрема як на iPhone і з прикладом. У «Ще» кожен розділ тепер окремо.",
+  "ru": "У будильника появилось описание и напоминание: его видно, когда звонит, а заранее может прийти уведомление (в нём можно пропустить один раз). Восемь своих мелодий. Время можно выбрать колёсиками или ввести с клавиатуры. Шесть новых тёмных тем вместо «Графита» и «Светлой». Круглый виджет. Пять способов выключить будильник, в том числе как на iPhone и с примером. В «Ещё» каждый раздел теперь отдельно.",
+  "en": "Alarms now have a description and a reminder: it shows when the alarm rings, and a notification can come in advance (you can skip one alarm from it). Eight built-in sounds. Pick the time with wheels or type it in. Six new dark themes instead of Graphite and Light. A round widget. Five ways to stop the alarm, including iPhone-style and solving a sum. In More, every section now has its own screen."
 }

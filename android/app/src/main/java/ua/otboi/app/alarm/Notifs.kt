@@ -28,6 +28,7 @@ object Notifs {
     const val CH_RING = "ring"
     const val CH_WAIT = "wait"
     const val CH_INFO = "info"
+    const val CH_REMIND = "remind"
 
     fun createChannels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
@@ -44,7 +45,10 @@ object Notifs {
         val info = NotificationChannel(CH_INFO, T.chInfo, NotificationManager.IMPORTANCE_DEFAULT).apply {
             description = T.chInfoDesc
         }
-        nm.createNotificationChannels(listOf(ring, wait, info))
+        val remind = NotificationChannel(CH_REMIND, T.chRemind, NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = T.chRemindDesc
+        }
+        nm.createNotificationChannels(listOf(ring, wait, info, remind))
     }
 
     private fun accent(): Int = ua.otboi.app.ui.Palettes.byId(Store.settings.value.themeId).accent.toInt()
@@ -94,17 +98,53 @@ object Notifs {
         return b.build()
     }
 
+    private fun reminderId(alarmId: Long) = 4_000 + (alarmId % 1_000).toInt()
+
+    /** «Будильник в 07:30 · Работа — через 30 минут» с кнопкой «Пропустить этот раз». */
+    fun reminder(ctx: Context, a: ua.otboi.app.data.Alarm, planned: Long) {
+        val left = planned - System.currentTimeMillis()
+        val title = T.remindTitle(a.timeText, a.label)
+        val main = if (a.remindMin >= 240) T.remindSleep(Fmt.until(left)) else T.remindSoon(Fmt.until(left))
+        val text = if (a.note.isBlank()) main else main + "\n" + T.noteLine(a.note)
+        val skip = PendingIntent.getBroadcast(
+            ctx, 500 + (a.id % 1_000).toInt(),
+            Intent(ctx, AlarmReceiver::class.java).setAction(Scheduler.ACTION_SKIP)
+                .putExtra(Scheduler.EXTRA_ALARM, a.id).putExtra(Scheduler.EXTRA_PLANNED, planned),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val n = NotificationCompat.Builder(ctx, CH_REMIND)
+            .setSmallIcon(R.drawable.ic_notif)
+            .setColor(accent())
+            .setContentTitle(title)
+            .setContentText(main)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setAutoCancel(true)
+            .setTimeoutAfter((left + 60_000L).coerceAtLeast(60_000L))
+            .setContentIntent(openApp(ctx))
+            .addAction(0, T.skipThisTime, skip)
+            .build()
+        try {
+            ctx.getSystemService(NotificationManager::class.java)?.notify(reminderId(a.id), n)
+        } catch (_: SecurityException) {
+        }
+    }
+
+    fun cancelReminder(ctx: Context, alarmId: Long) {
+        ctx.getSystemService(NotificationManager::class.java)?.cancel(reminderId(alarmId))
+    }
+
     fun ringing(ctx: Context, info: RingInfo, snoozeMin: Int): Notification {
+        val alarm = Store.alarms.value.firstOrNull { it.id == info.alarmId }
         val full = PendingIntent.getActivity(
             ctx, 300,
             Intent(ctx, RingActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        return NotificationCompat.Builder(ctx, CH_RING)
+        val b = NotificationCompat.Builder(ctx, CH_RING)
             .setSmallIcon(R.drawable.ic_notif)
             .setColor(accent())
-            .setContentTitle(T.alarmLabel(info.label))
-            .setContentText(info.reason)
+            .setContentTitle(if (alarm != null && alarm.label.isNotBlank()) alarm.label + " · " + info.label else T.alarmLabel(info.label))
+            .setContentText(if (alarm != null && alarm.note.isNotBlank()) T.noteLine(alarm.note) else info.reason)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -112,9 +152,12 @@ object Notifs {
             .setAutoCancel(false)
             .setFullScreenIntent(full, true)
             .setContentIntent(full)
-            .addAction(0, T.dismiss, WakeService.pending(ctx, WakeService.ACTION_DISMISS, 301))
-            .addAction(0, T.snoozeBtn(snoozeMin), WakeService.pending(ctx, WakeService.ACTION_SNOOZE, 302))
-            .build()
+        // Если выключать надо заданием (пример, встряхнуть), в уведомлении кнопки «Выключить» нет.
+        if (!ua.otboi.app.data.DismissStyles.needsScreen(Store.settings.value.dismissStyle)) {
+            b.addAction(0, T.dismiss, WakeService.pending(ctx, WakeService.ACTION_DISMISS, 301))
+        }
+        b.addAction(0, T.snoozeBtn(snoozeMin), WakeService.pending(ctx, WakeService.ACTION_SNOOZE, 302))
+        return b.build()
     }
 
     fun info(ctx: Context, title: String, text: String) {

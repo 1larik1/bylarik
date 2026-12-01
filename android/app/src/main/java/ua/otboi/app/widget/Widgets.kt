@@ -117,20 +117,34 @@ object Widgets {
     fun render(ctx: Context, manager: AppWidgetManager, ids: IntArray) {
         for (id in ids) {
             try {
-                manager.updateAppWidget(id, build(ctx.applicationContext, clockSize(manager.getAppWidgetOptions(id))))
+                manager.updateAppWidget(id, build(ctx.applicationContext, manager.getAppWidgetOptions(id)))
             } catch (_: Exception) {
             }
         }
     }
 
-    /**
-     * Размер цифр под высоту виджета: в низком — поменьше, чтобы влезла строка с будильником,
-     * в высоком — крупнее, чтобы не было пустоты. Высота в портретной ориентации — MAX_HEIGHT.
-     */
-    private fun clockSize(options: Bundle?): Float {
+    /** Размер виджета в dp (в портретной ориентации ширина — MIN_WIDTH, высота — MAX_HEIGHT). */
+    private fun size(options: Bundle?): Pair<Int, Int> {
+        val w = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
         val h = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) ?: 0
+        return w to h
+    }
+
+    /**
+     * Размер цифр прямоугольного виджета: в низком — поменьше, чтобы влезла строка с будильником,
+     * в высоком — крупнее, чтобы не было пустоты; в узком — чтобы не налезали на статус.
+     */
+    private fun rectClock(w: Int, h: Int): Float {
         if (h <= 0) return 46f
-        return ((h - 76) / 1.2f).coerceIn(34f, 80f)
+        var size = ((h - 76) / 1.2f).coerceIn(34f, 80f)
+        if (w > 0) size = size.coerceAtMost(w * 0.3f)
+        return size.coerceAtLeast(28f)
+    }
+
+    /** Круг вписан в меньшую сторону виджета. */
+    private fun roundDiameter(w: Int, h: Int): Int = when {
+        w > 0 && h > 0 -> minOf(w, h)
+        else -> 150
     }
 
     /** Проверить тревогу и перерисовать. force — по нажатию; иначе плановая (пропускаем, если данные свежие). */
@@ -193,13 +207,6 @@ object Widgets {
 
     private fun Long.argb(): Int = toInt()
 
-    private fun background(p: Palette): Int = when (p.id) {
-        "graphite" -> R.drawable.widget_bg_graphite
-        "ocean" -> R.drawable.widget_bg_ocean
-        "light" -> R.drawable.widget_bg_light
-        else -> R.drawable.widget_bg_night
-    }
-
     private class Chip(val text: CharSequence, val color: Int, val bg: Int)
 
     private fun dotted(label: String, dot: Int, text: Int, bg: Int): Chip {
@@ -223,24 +230,47 @@ object Widgets {
         }
     }
 
-    private fun build(ctx: Context, clockDp: Float): RemoteViews {
+    private fun ringColor(p: Palette, now: Long): Int {
+        val s = Store.settings.value
+        val r = Store.reading.value
+        val fresh = r != null && r.status != Status.UNKNOWN && now - r.at < FRESH_MS
+        return when {
+            fresh && Live.isAlertForMe(r, s) -> p.red.argb()
+            fresh && r!!.status == Status.PARTIAL -> p.amber.argb()
+            Store.waiting.value != null -> p.red.argb()
+            else -> p.accent.argb()
+        }
+    }
+
+    private fun build(ctx: Context, options: Bundle?): RemoteViews {
         val s = Store.settings.value
         val p = Palettes.byId(s.themeId)
         val now = System.currentTimeMillis()
-        val v = RemoteViews(ctx.packageName, R.layout.widget_clock)
+        val round = s.widgetShape == "round"
+        val (w0, h0) = size(options)
+        val v = RemoteViews(ctx.packageName, if (round) R.layout.widget_round else R.layout.widget_clock)
 
-        v.setInt(R.id.w_root, "setBackgroundResource", background(p))
+        v.setInt(R.id.w_bg, "setColorFilter", p.sheet.argb())
+        v.setInt(R.id.w_bg, "setImageAlpha", 245)
         v.setTextColor(R.id.w_clock, p.hero.argb())
-        v.setTextViewTextSize(R.id.w_clock, TypedValue.COMPLEX_UNIT_DIP, clockDp)
         v.setTextColor(R.id.w_date, p.text2.argb())
-        val datePattern = "EEEE, " + T.dayMonthPattern
-        v.setCharSequence(R.id.w_date, "setFormat12Hour", datePattern)
-        v.setCharSequence(R.id.w_date, "setFormat24Hour", datePattern)
-
         val c = chip(p, now)
-        v.setTextViewText(R.id.w_status, c.text)
-        v.setTextColor(R.id.w_status, c.color)
-        v.setInt(R.id.w_status, "setBackgroundResource", c.bg)
+        if (round) {
+            val d = roundDiameter(w0, h0)
+            v.setInt(R.id.w_border, "setColorFilter", ringColor(p, now))
+            v.setTextViewTextSize(R.id.w_clock, TypedValue.COMPLEX_UNIT_DIP, (d * 0.25f).coerceIn(26f, 64f))
+            v.setTextViewText(R.id.w_status, c.text)
+            v.setTextColor(R.id.w_status, c.color)
+        } else {
+            v.setInt(R.id.w_border, "setColorFilter", p.stroke.argb())
+            v.setTextViewTextSize(R.id.w_clock, TypedValue.COMPLEX_UNIT_DIP, rectClock(w0, h0))
+            val datePattern = "EEEE, " + T.dayMonthPattern
+            v.setCharSequence(R.id.w_date, "setFormat12Hour", datePattern)
+            v.setCharSequence(R.id.w_date, "setFormat24Hour", datePattern)
+            v.setTextViewText(R.id.w_status, c.text)
+            v.setTextColor(R.id.w_status, c.color)
+            v.setInt(R.id.w_status, "setBackgroundResource", c.bg)
+        }
 
         val gap = (6 * ctx.resources.displayMetrics.density).toInt()
         val w = Store.waiting.value
@@ -278,8 +308,10 @@ object Widgets {
                 v.setViewPadding(R.id.w_tail, gap, 0, 0, 0)
             }
         }
-        v.setTextViewText(R.id.w_place, Places.shortName(s))
-        v.setTextColor(R.id.w_place, p.text3.argb())
+        if (!round) {
+            v.setTextViewText(R.id.w_place, Places.shortName(s))
+            v.setTextColor(R.id.w_place, p.text3.argb())
+        }
 
         val open = openApp(ctx)
         v.setOnClickPendingIntent(R.id.w_root, open)

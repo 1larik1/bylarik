@@ -10,7 +10,7 @@ import org.json.JSONObject
 
 /** Всё, что приложение хранит: будильники, настройки, ожидание отбоя, журнал. */
 object Store {
-    private const val SETTINGS_VERSION = 2
+    private const val SETTINGS_VERSION = 3
     private lateinit var prefs: SharedPreferences
 
     private val _alarms = MutableStateFlow<List<Alarm>>(emptyList())
@@ -127,6 +127,7 @@ object Store {
                     .put("days", days).put("on", a.enabled).put("rule", a.rule.id)
                     .put("snd", a.sound.uri).put("sndName", a.sound.name)
                     .put("grad", a.sound.gradual).put("vib", a.sound.vibrate).put("file", a.sound.file)
+                    .put("label", a.label).put("note", a.note).put("remind", a.remindMin).put("skip", a.skipAt)
             )
         }
         return arr.toString()
@@ -155,6 +156,10 @@ object Store {
                     vibrate = o.optBoolean("vib", true),
                     file = o.optBoolean("file", false),
                 ),
+                label = o.optString("label", ""),
+                note = o.optString("note", ""),
+                remindMin = o.optInt("remind", 0).coerceAtLeast(0),
+                skipAt = o.optLong("skip", 0L),
             )
         }
         return out
@@ -172,6 +177,7 @@ object Store {
             .put("digits", s.digitStyle).put("theme", s.themeId).put("weather", s.weather)
             .put("channels", ch).put("alertsOnly", s.alertsOnly)
             .put("economy", s.economy)
+            .put("dismiss", s.dismissStyle).put("wshape", s.widgetShape)
             .put("v", SETTINGS_VERSION)
             .toString()
     }
@@ -198,11 +204,14 @@ object Store {
             maxWaitHours = o.optInt("maxWait", d.maxWaitHours),
             snoozeMin = o.optInt("snooze", d.snoozeMin),
             digitStyle = o.optString("digits", d.digitStyle),
-            themeId = o.optString("theme", d.themeId),
+            // С 1.4.1 только тёмные темы: «Графит» и «Светлая» убраны — переносим на «Ночь».
+            themeId = o.optString("theme", d.themeId).let { if (it == "graphite" || it == "light") "night" else it },
             weather = o.optBoolean("weather", d.weather),
             channels = if (chArr == null) d.channels else channels,
             alertsOnly = o.optBoolean("alertsOnly", d.alertsOnly),
             economy = o.optBoolean("economy", d.economy),
+            dismissStyle = o.optString("dismiss", d.dismissStyle).let { if (it in DismissStyles.all) it else d.dismissStyle },
+            widgetShape = o.optString("wshape", d.widgetShape),
         )
     }
 

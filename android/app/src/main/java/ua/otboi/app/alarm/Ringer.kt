@@ -24,10 +24,33 @@ private val alarmAttrs: AudioAttributes = AudioAttributes.Builder()
     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
     .build()
 
+/** Встроенные мелодии bylarik: id → файл в res/raw. */
+object Melodies {
+    fun res(id: String): Int = when (id) {
+        "bl_dawn" -> ua.otboi.app.R.raw.bl_dawn
+        "bl_chimes" -> ua.otboi.app.R.raw.bl_chimes
+        "bl_marimba" -> ua.otboi.app.R.raw.bl_marimba
+        "bl_morning" -> ua.otboi.app.R.raw.bl_morning
+        "bl_drops" -> ua.otboi.app.R.raw.bl_drops
+        "bl_beacon" -> ua.otboi.app.R.raw.bl_beacon
+        "bl_pulse" -> ua.otboi.app.R.raw.bl_pulse
+        "bl_classic" -> ua.otboi.app.R.raw.bl_classic
+        else -> 0
+    }
+
+    fun uri(ctx: Context, id: String): Uri? = res(id).takeIf { it != 0 }?.let {
+        Uri.parse("android.resource://" + ctx.packageName + "/" + it)
+    }
+}
+
 /** Мелодии по порядку: выбранная → будильник телефона → звонок → уведомление. */
 private fun candidates(ctx: Context, uri: String): List<Uri> {
     val out = ArrayList<Uri>()
-    if (uri.isNotBlank() && uri != Sound.NONE) runCatching { out += Uri.parse(uri) }
+    if (uri.startsWith(Sound.BUILTIN)) {
+        Melodies.uri(ctx, uri.removePrefix(Sound.BUILTIN))?.let { out += it }
+    } else if (uri.isNotBlank() && uri != Sound.NONE) {
+        runCatching { out += Uri.parse(uri) }
+    }
     listOfNotNull(
         RingtoneManager.getActualDefaultRingtoneUri(ctx, RingtoneManager.TYPE_ALARM),
         RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
@@ -154,7 +177,8 @@ object Preview {
     fun play(ctx: Context, uri: String): Boolean {
         stop()
         if (uri == Sound.NONE) return false
-        val started = startPlayer(ctx, candidates(ctx, uri), 1f, looping = false) ?: return false
+        // Встроенные мелодии короткие и сделаны петлёй — при прослушивании тоже крутим по кругу.
+        val started = startPlayer(ctx, candidates(ctx, uri), 1f, looping = uri.startsWith(Sound.BUILTIN)) ?: return false
         player = started.first
         stopAt = System.currentTimeMillis() + 15_000L
         started.first.setOnCompletionListener { stop() }

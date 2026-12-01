@@ -61,6 +61,28 @@ object Ic {
     val snow by lazy { icon("snow", "M7 14h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.5 3.5 0 0 0 7 14z", "M8 18v0.01", "M12 20v0.01", "M16 18v0.01", "M10 22v0.01", "M14 22v0.01") }
     val storm by lazy { icon("storm", "M7 14h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.5 3.5 0 0 0 7 14z", "M12 15l-2 4h4l-2 4") }
     val fog by lazy { icon("fog", "M4 9h16", "M6 13h12", "M4 17h16") }
+    val backspace by lazy { icon("backspace", "M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z", "M12 9l6 6M18 9l-6 6") }
+    val palette by lazy {
+        icon(
+            "palette",
+            "M12 3a9 9 0 1 0 0 18c1 0 1.6-.7 1.6-1.5 0-.9-.7-1.3-.7-2.1 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4c0-4.8-4-8.8-9-8.8z",
+            circle(7.5f, 11f, 0.6f), circle(10f, 7f, 0.6f), circle(14.5f, 7f, 0.6f),
+        )
+    }
+    val digits by lazy { icon("digits", "M4 8l3-2v12", "M11 9a2.5 2.5 0 0 1 5 0c0 2.6-5 4.4-5 9h5", "M19 6h2") }
+    val widget by lazy { icon("widget", "M4 4h7v7H4z", "M13 4h7v7h-7z", "M4 13h7v7H4z", "M13 13h7v7h-7z") }
+    val hand by lazy {
+        icon(
+            "hand",
+            "M8 13V5.5a1.5 1.5 0 0 1 3 0V11",
+            "M11 11V4.5a1.5 1.5 0 0 1 3 0V11",
+            "M14 11V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-.5a5 5 0 0 1-4.1-2.2l-2.6-3.7a1.4 1.4 0 0 1 2.2-1.8L8 14",
+        )
+    }
+    val plane by lazy { icon("plane", "M21 4L3 11l6 2.2L11 20l3.2-4 4.8 4z", "M9 13.2L21 4") }
+    val flask by lazy { icon("flask", "M9 3h6", "M10 3v6l-5 8.5A2 2 0 0 0 6.7 21h10.6a2 2 0 0 0 1.7-3.5L14 9V3") }
+    val list by lazy { icon("list", "M9 6h11M9 12h11M9 18h11", "M4.5 6h.01M4.5 12h.01M4.5 18h.01") }
+    val shield by lazy { icon("shield", "M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z", "M8.5 12l2.5 2.5 4.5-5") }
     val shirt by lazy { icon("shirt", "M8 4l-5 3 2 4 3-1v10h8V10l3 1 2-4-5-3a4 4 0 0 1-8 0z") }
 
     /** Иконка погоды по коду WMO. */

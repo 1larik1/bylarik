@@ -118,7 +118,7 @@ fun AppRoot() {
                         editingNew = false
                     },
                     onAdd = {
-                        editing = Alarm(Store.newAlarmId(), 7, 0, Days.weekdays, true, AlertRule.AFTER_CLEAR)
+                        editing = Alarm(Store.newAlarmId(), 7, 0, Days.weekdays, true, AlertRule.AFTER_CLEAR, sound = ua.otboi.app.data.Sound.melody("bl_dawn"))
                         editingNew = true
                     },
                     onNews = { tab = 1 },

@@ -312,6 +312,74 @@ abstract class Strings {
     abstract val lUpdInstalled: String
     abstract fun lUpdFailed(m: String): String
 
+    // 1.4.1: описание, напоминания, мелодии, время, выключение, меню «Ещё»
+    abstract val labelSection: String
+    abstract val labelPlaceholder: String
+    abstract val noteSection: String
+    abstract val notePlaceholder: String
+    abstract val remindLabel: String
+    abstract val remindOff: String
+    abstract fun remindChip(min: Int): String
+    abstract fun remindHint(min: Int): String
+    abstract val skipNextTitle: String
+    abstract fun skipNextHint(whenText: String): String
+    abstract fun rowSkipped(whenText: String): String
+    abstract val timeTapHint: String
+    abstract val timeDialogTitle: String
+    abstract val timeWheels: String
+    abstract val timeKeyboard: String
+    abstract val hoursWord: String
+    abstract val minutesWord: String
+    abstract val timeInvalid: String
+    abstract val soundPickerTitle: String
+    abstract val soundBuiltIn: String
+    abstract val soundOther: String
+    abstract fun melodyName(id: String): String
+    abstract val chRemind: String
+    abstract val chRemindDesc: String
+    abstract fun remindTitle(time: String, label: String): String
+    abstract fun remindSoon(left: String): String
+    abstract fun remindSleep(left: String): String
+    abstract fun noteLine(note: String): String
+    abstract val skipThisTime: String
+    abstract fun lSkippedOnce(title: String): String
+    abstract val noteTitle: String
+    abstract val slideToStop: String
+    abstract val holdToStop: String
+    abstract val mathTitle: String
+    abstract val mathWrong: String
+    abstract val shakeTitle: String
+    abstract fun shakeLeft(n: Int): String
+    abstract val previewBanner: String
+    abstract val grpLook: String
+    abstract val grpAlarm: String
+    abstract val grpOther: String
+    abstract val menuReady: String
+    abstract val menuThemes: String
+    abstract val menuDigits: String
+    abstract val menuWidget: String
+    abstract val menuDismiss: String
+    abstract val menuAlert: String
+    abstract val menuWeather: String
+    abstract val menuChannels: String
+    abstract val menuTest: String
+    abstract val menuVersion: String
+    abstract val menuLog: String
+    abstract val readyOk: String
+    abstract fun readyMissing(n: Int): String
+    abstract val on: String
+    abstract val off: String
+    abstract fun alertSummary(delay: String, hours: Int): String
+    abstract fun logCount(n: Int): String
+    abstract val back: String
+    abstract val widgetShapeLabel: String
+    abstract fun shapeName(id: String): String
+    abstract val widgetRoundHint: String
+    abstract fun dismissName(id: String): String
+    abstract fun dismissDesc(id: String): String
+    abstract val dismissTry: String
+    abstract val dismissNotifHint: String
+
     // Виджет
     abstract val wWaiting: String
     abstract val wPickPlace: String

@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ua.otboi.app.alarm.Scheduler
+import java.time.ZonedDateTime
 import ua.otboi.app.alarm.WakeService
 import ua.otboi.app.data.Alarm
 import ua.otboi.app.data.AlertRule
@@ -349,8 +350,13 @@ fun AlarmRow(a: Alarm, onClick: () -> Unit, onToggle: (Boolean) -> Unit) {
         val c = if (a.enabled) C.Text else C.Muted
         ClockText(a.timeText, 34f * d.smallScale, d.small, d.smallWeight, c, c, modifier = Modifier.widthIn(min = 96.dp))
         Column(Modifier.weight(1f)) {
-            Txt(a.daysText, 14.sp, c, FontWeight.SemiBold, maxLines = 1)
-            Txt(a.rule.hint, 12.sp, C.Text3, maxLines = 1)
+            Txt(if (a.label.isBlank()) a.daysText else a.label + " · " + a.daysText, 14.sp, c, FontWeight.SemiBold, maxLines = 1)
+            val skipped = if (a.enabled) Scheduler.skipped(a, ZonedDateTime.now()) else null
+            if (skipped != null) {
+                Txt(T.rowSkipped(skipped.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, T.locale)), 12.sp, C.AmberText, maxLines = 1)
+            } else {
+                Txt(if (a.note.isNotBlank()) a.note else a.rule.hint, 12.sp, C.Text3, maxLines = 1)
+            }
         }
         Toggle(a.enabled, onToggle, description = T.alarmLabel(a.timeText))
     }

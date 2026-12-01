@@ -32,7 +32,10 @@ enum class AlertRule(val id: String) {
     }
 }
 
-/** Звук будильника. uri: "" — мелодия будильника телефона, "none" — только вибрация, иначе адрес файла/мелодии. */
+/**
+ * Звук будильника. uri: "" — мелодия будильника телефона, "none" — только вибрация,
+ * "builtin:<id>" — встроенная мелодия bylarik, иначе адрес файла/мелодии телефона.
+ */
 data class Sound(
     val uri: String = "",
     val name: String = "",
@@ -42,9 +45,12 @@ data class Sound(
     val file: Boolean = false,
 ) {
     val vibrationOnly: Boolean get() = uri == NONE
+    /** Id встроенной мелодии или null. */
+    val builtin: String? get() = if (uri.startsWith(BUILTIN)) uri.removePrefix(BUILTIN) else null
     val displayName: String
         get() = when {
             vibrationOnly -> T.soundVibrationOnly
+            builtin != null -> T.melodyName(builtin!!)
             uri.isBlank() -> T.soundDefault
             name.isNotBlank() -> name
             else -> T.soundDefault
@@ -52,6 +58,12 @@ data class Sound(
 
     companion object {
         const val NONE = "none"
+        const val BUILTIN = "builtin:"
+
+        /** Встроенные мелодии (файлы в res/raw). */
+        val melodies = listOf("bl_dawn", "bl_chimes", "bl_marimba", "bl_morning", "bl_drops", "bl_beacon", "bl_pulse", "bl_classic")
+
+        fun melody(id: String) = Sound(uri = BUILTIN + id)
     }
 }
 
@@ -64,9 +76,19 @@ data class Alarm(
     val enabled: Boolean,
     val rule: AlertRule,
     val sound: Sound = Sound(),
+    /** Описание: «Работа», «Пары». */
+    val label: String = "",
+    /** Напоминание на экране звонка: «Взять зарядку». */
+    val note: String = "",
+    /** За сколько минут напомнить уведомлением (0 — не напоминать). */
+    val remindMin: Int = 0,
+    /** Время звонка, который пропустить один раз (мс), 0 — не пропускать. */
+    val skipAt: Long = 0L,
 ) {
     val timeText: String get() = Fmt.two(hour) + ":" + Fmt.two(minute)
     val daysText: String get() = Days.summary(days)
+    /** «Будильник 07:30» или «Работа · 07:30». */
+    val title: String get() = if (label.isBlank()) timeText else "$label · $timeText"
 }
 
 object Days {
@@ -123,7 +145,19 @@ data class AppSettings(
     val economy: Boolean = false,
     /** Показывать погоду и совет, что надеть. */
     val weather: Boolean = true,
+    /** Как выключать будильник: buttons, slide, hold, math, shake. */
+    val dismissStyle: String = "buttons",
+    /** Форма виджета: rect или round. */
+    val widgetShape: String = "rect",
 )
+
+/** Способы выключить звонящий будильник. */
+object DismissStyles {
+    val all = listOf("buttons", "slide", "hold", "math", "shake")
+
+    /** При этих способах кнопки «Выключить» в уведомлении нет: иначе задание теряет смысл. */
+    fun needsScreen(id: String) = id == "math" || id == "shake"
+}
 
 enum class Status { CLEAR, PARTIAL, ALERT, UNKNOWN }
 
