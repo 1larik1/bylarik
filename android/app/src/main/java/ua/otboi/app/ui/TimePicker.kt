@@ -188,8 +188,16 @@ private fun DigitField(
         BasicTextField(
             value = value,
             onValueChange = { v ->
-                val digits = v.text.filter { it.isDigit() }.take(2)
-                onChange(v.copy(text = digits, selection = TextRange(minOf(v.selection.end, digits.length))))
+                val old = value.text
+                var digits = v.text.filter { it.isDigit() }
+                if (old.length >= 2 && v.text.length > old.length) {
+                    // Поле было заполнено — печатаем заново: оставляем только что набранные цифры.
+                    val added = v.text.length - old.length
+                    val end = v.selection.end.coerceIn(added, v.text.length)
+                    digits = v.text.substring(end - added, end).filter { it.isDigit() }
+                }
+                digits = digits.take(2)
+                onChange(v.copy(text = digits, selection = TextRange(digits.length)))
             },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ime),
