@@ -482,7 +482,6 @@ object En : Strings() {
     override val off = "off"
     override fun alertSummary(delay: String, hours: Int) = "ring $delay · wait up to $hours h"
     override fun logCount(n: Int) = if (n == 0) "empty" else "$n entries"
-    override val back = "Back"
     override val widgetShapeLabel = "Shape"
     override fun shapeName(id: String) = if (id == "round") "Round" else "Rectangle"
     override val widgetRoundHint = "The round one looks best square: long-press the widget and resize it to 2×2 or 3×3."

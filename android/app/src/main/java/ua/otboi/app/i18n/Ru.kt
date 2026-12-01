@@ -426,7 +426,6 @@ object Ru : Strings() {
     override val off = "выключена"
     override fun alertSummary(delay: String, hours: Int) = "звонить $delay · ждать до $hours ч"
     override fun logCount(n: Int) = if (n == 0) "пусто" else "записей: $n"
-    override val back = "Назад"
     override val widgetShapeLabel = "Форма"
     override fun shapeName(id: String) = if (id == "round") "Круглый" else "Прямоугольный"
     override val widgetRoundHint = "Круглый лучше всего смотрится квадратным: зажми виджет и растяни до 2×2 или 3×3."

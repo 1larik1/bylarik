@@ -371,7 +371,6 @@ abstract class Strings {
     abstract val off: String
     abstract fun alertSummary(delay: String, hours: Int): String
     abstract fun logCount(n: Int): String
-    abstract val back: String
     abstract val widgetShapeLabel: String
     abstract fun shapeName(id: String): String
     abstract val widgetRoundHint: String
