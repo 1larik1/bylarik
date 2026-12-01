@@ -288,7 +288,8 @@ fun AlarmEditor(initial: Alarm, isNew: Boolean, onClose: () -> Unit) {
 /** Строка с переключателем: заголовок, подсказка, тумблер. */
 @Composable
 fun ToggleRow(title: String, hint: String?, on: Boolean, onChange: (Boolean) -> Unit) {
-    CardBox {
+    // Нажимается вся строка, а не только переключатель.
+    CardBox(onClick = { onChange(!on) }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Txt(title, 15.sp, C.Text, FontWeight.SemiBold)

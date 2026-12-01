@@ -49,6 +49,7 @@ class Voice(ctx: Context) {
 
     private suspend fun awaitReady(): TextToSpeech? {
         val ok = withTimeoutOrNull(8_000L) { ready.await() } ?: false
+        if (!ok) log("text-to-speech not ready (no engine or it failed to start)")
         return if (ok) tts else null
     }
 
@@ -61,11 +62,13 @@ class Voice(ctx: Context) {
     /** Язык, на котором реально можно говорить. */
     suspend fun language(): Strings? {
         val t = awaitReady() ?: return null
-        return when {
+        val lang = when {
             available(t, T) -> T
             available(t, En) -> En
             else -> null
         }
+        log("engine ${try { t.defaultEngine } catch (_: Exception) { "?" }}, app ${T.code}, voice ${lang?.code ?: "none"}")
+        return lang
     }
 
     suspend fun support(): Support {
@@ -178,6 +181,8 @@ object VoiceText {
         }
 
         if (s.voiceNote && alarm != null && alarm.note.isNotBlank()) parts += lang.vNote(alarm.note)
-        return parts.joinToString(" ") { it.trim() }.replace("  ", " ")
+        // Каждая часть — отдельное предложение: где нет точки в конце, ставим.
+        return parts.map { it.trim() }.filter { it.isNotEmpty() }
+            .joinToString(" ") { if (it.last() in ".!?") it else "$it." }
     }
 }

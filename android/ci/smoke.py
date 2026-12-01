@@ -665,8 +665,9 @@ def check_mode():
         if tap("Говорить, когда звонит", exact=True, wait=2):
             shot("09_ru_golos_vkl")
             adb("logcat", "-c")
-            if tap("Послушать", exact=True, wait=12):
+            if tap("Послушать", exact=True, wait=14):
                 log("голос («Послушать»): " + (voice_log() or "в журнале ничего"))
+            shot("09_ru_golos_poslushat")
             VOICE_CHECK = True
         else:
             problems.append("нет переключателя «Говорить, когда звонит»")
