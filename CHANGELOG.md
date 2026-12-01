@@ -2,6 +2,8 @@
 
 ## 1.4.1
 
+> **Updating from 1.4.0 or older:** 1.4.1 is signed with a new key (the old CI key was lost when GitHub expired the build cache after a month without builds), so it can't install over the old app. Uninstall bylarik once and install 1.4.1 from the release page; updates install by themselves again after that. CI now keeps the key alive every week and refuses to publish a release signed with a different key.
+
 - **Description and reminder for each alarm.** The description ("Work", "Classes") shows in the list and on the ringing screen. The reminder ("Take the keys") shows big on the ringing screen.
 - **Heads-up in advance:** 15 or 30 minutes, 1 hour, or 8 hours before ("time for bed"). The notification has **Skip this one**. You can also skip the next alarm from the editor.
 - **Eight built-in sounds:** Dawn, Chimes, Marimba, Morning, Drops, Beacon, Pulse and Classic. They were synthesized for bylarik, so there are no licensing questions. New alarms start with Dawn.
