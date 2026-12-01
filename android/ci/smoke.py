@@ -520,10 +520,11 @@ def check_mode():
         if tap("нажми, чтобы изменить", exact=True, wait=2):
             shot("03a_ru_vremya_kolesiki")
             if tap("Ввести", exact=True, wait=2):
-                shell("input text 06")
-                time.sleep(1)
-                shell("input text 45")
-                time.sleep(1)
+                # По одной цифре, как человек; после каждой — что в полях.
+                for ch in "0645":
+                    shell(f"input text {ch}")
+                    time.sleep(0.8)
+                    log(f"ввёл {ch}: " + " / ".join(texts()[:8]))
                 shot("03b_ru_vremya_vvod")
                 hide_ime()
                 tap("Готово", exact=True, wait=2)

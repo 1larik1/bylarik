@@ -22,12 +22,12 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,28 +50,26 @@ fun TimeDialog(hour: Int, minute: Int, days: Set<Int>, onDone: (Int, Int) -> Uni
     var h by remember { mutableIntStateOf(hour) }
     var m by remember { mutableIntStateOf(minute) }
     var typing by remember { mutableStateOf(false) }
-    var hText by remember { mutableStateOf(TextFieldValue(Fmt.two(hour), TextRange(0, 2))) }
-    var mText by remember { mutableStateOf(TextFieldValue(Fmt.two(minute), TextRange(0, 2))) }
+    // В режиме ввода: что набрано. Пустое поле — значит, остаётся прежнее значение (видно бледной подсказкой).
+    var hText by remember { mutableStateOf("") }
+    var mText by remember { mutableStateOf("") }
     val hFocus = remember { FocusRequester() }
     val mFocus = remember { FocusRequester() }
     val accent = LocalAccent.current
     val d = LocalDigits.current
 
-    val hVal = hText.text.toIntOrNull()
-    val mVal = mText.text.toIntOrNull()
-    val valid = !typing || (hVal != null && hVal in 0..23 && mVal != null && mVal in 0..59)
-    val finalH = if (typing) hVal ?: h else h
-    val finalM = if (typing) mVal ?: m else m
+    val hVal = if (typing) hText.toIntOrNull() ?: h else h
+    val mVal = if (typing) mText.toIntOrNull() ?: m else m
+    val valid = hVal in 0..23 && mVal in 0..59
 
     fun switchTo(keyboard: Boolean) {
         if (keyboard == typing) return
-        if (keyboard) {
-            hText = TextFieldValue(Fmt.two(h), TextRange(0, 2))
-            mText = TextFieldValue(Fmt.two(m), TextRange(0, 2))
-        } else if (hVal != null && hVal in 0..23 && mVal != null && mVal in 0..59) {
+        if (!keyboard && valid) {
             h = hVal
             m = mVal
         }
+        hText = ""
+        mText = ""
         typing = keyboard
     }
 
@@ -129,19 +127,32 @@ fun TimeDialog(hour: Int, minute: Int, days: Set<Int>, onDone: (Int, Int) -> Uni
                     }
                 } else {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        DigitField(hText, T.hoursWord, hFocus, ImeAction.Next, onNext = { runCatching { mFocus.requestFocus() } }) { v ->
-                            val typed = v.text != hText.text
+                        DigitField(
+                            hText, Fmt.two(h), T.hoursWord, hFocus, ImeAction.Next,
+                            onFocus = {
+                                // Зашли в поле снова — набранное становится «прежним», поле чистое.
+                                hText.toIntOrNull()?.takeIf { it in 0..23 }?.let { h = it }
+                                hText = ""
+                            },
+                            onNext = { runCatching { mFocus.requestFocus() } },
+                        ) { v ->
+                            val before = hText
                             hText = v
-                            // Ввели две цифры часов — сразу к минутам (но не при простом выделении).
-                            if (typed && v.text.length == 2) runCatching { mFocus.requestFocus() }
+                            // Две цифры часов — сразу к минутам.
+                            if (v.length == 2 && before.length < 2) runCatching { mFocus.requestFocus() }
                         }
                         Text(
                             ":", color = accent, fontFamily = d.small, fontWeight = d.smallWeight,
                             fontSize = (52f * d.smallScale).fixedSp(), modifier = Modifier.padding(horizontal = 8.dp).padding(bottom = 22.dp),
                         )
-                        DigitField(mText, T.minutesWord, mFocus, ImeAction.Done, onNext = {
-                            if (valid) onDone(finalH, finalM)
-                        }) { v -> mText = v }
+                        DigitField(
+                            mText, Fmt.two(m), T.minutesWord, mFocus, ImeAction.Done,
+                            onFocus = {
+                                mText.toIntOrNull()?.takeIf { it in 0..59 }?.let { m = it }
+                                mText = ""
+                            },
+                            onNext = { if (valid) onDone(hVal, mVal) },
+                        ) { v -> mText = v }
                     }
                     if (!valid) {
                         Spacer(Modifier.height(6.dp))
@@ -150,7 +161,7 @@ fun TimeDialog(hour: Int, minute: Int, days: Set<Int>, onDone: (Int, Int) -> Uni
                 }
 
                 if (valid) {
-                    val preview = Scheduler.nextTime(Alarm(0, finalH, finalM, days, true, AlertRule.AFTER_CLEAR), ZonedDateTime.now())
+                    val preview = Scheduler.nextTime(Alarm(0, hVal, mVal, days, true, AlertRule.AFTER_CLEAR), ZonedDateTime.now())
                     if (preview != null) {
                         Spacer(Modifier.height(10.dp))
                         Txt(
@@ -163,7 +174,7 @@ fun TimeDialog(hour: Int, minute: Int, days: Set<Int>, onDone: (Int, Int) -> Uni
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlineButton(T.cancel, height = 50.dp, modifier = Modifier.weight(1f), onClick = onCancel)
                     PrimaryButton(T.done, height = 50.dp, modifier = Modifier.weight(1f), enabled = valid) {
-                        onDone(finalH, finalM)
+                        onDone(hVal, mVal)
                     }
                 }
             }
@@ -171,54 +182,57 @@ fun TimeDialog(hour: Int, minute: Int, days: Set<Int>, onDone: (Int, Int) -> Uni
     }
 }
 
-/** Большое поле на две цифры. При фокусе всё выделено — можно сразу печатать поверх. */
+/**
+ * Большое поле на две цифры. При нажатии оно очищается, прежнее значение видно бледной подсказкой:
+ * так набор всегда идёт с чистого листа и не зависит от выделения текста.
+ */
 @Composable
 private fun DigitField(
-    value: TextFieldValue,
+    value: String,
+    hint: String,
     caption: String,
     focus: FocusRequester,
     ime: ImeAction,
+    onFocus: () -> Unit,
     onNext: () -> Unit,
-    onChange: (TextFieldValue) -> Unit,
+    onChange: (String) -> Unit,
 ) {
     val d = LocalDigits.current
     val accent = LocalAccent.current
     var focused by remember { mutableStateOf(false) }
+    val style = TextStyle(
+        color = C.Hero, fontFamily = d.small, fontWeight = d.smallWeight,
+        fontSize = (52f * d.smallScale).fixedSp(), textAlign = TextAlign.Center,
+    )
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        BasicTextField(
-            value = value,
-            onValueChange = { v ->
-                val old = value.text
-                var digits = v.text.filter { it.isDigit() }
-                if (old.length >= 2 && v.text.length > old.length) {
-                    // Поле было заполнено — печатаем заново: оставляем только что набранные цифры.
-                    val added = v.text.length - old.length
-                    val end = v.selection.end.coerceIn(added, v.text.length)
-                    digits = v.text.substring(end - added, end).filter { it.isDigit() }
-                }
-                digits = digits.take(2)
-                onChange(v.copy(text = digits, selection = TextRange(digits.length)))
-            },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ime),
-            keyboardActions = KeyboardActions(onNext = { onNext() }, onDone = { onNext() }),
-            textStyle = TextStyle(
-                color = C.Hero, fontFamily = d.small, fontWeight = d.smallWeight,
-                fontSize = (52f * d.smallScale).fixedSp(), textAlign = TextAlign.Center,
-            ),
-            cursorBrush = SolidColor(accent),
-            modifier = Modifier
+        Box(
+            Modifier
                 .width(112.dp)
                 .clip(RoundedCornerShape(18.dp))
                 .background(C.Surface2)
                 .border(2.dp, if (focused) accent else C.StrokeDim, RoundedCornerShape(18.dp))
-                .padding(vertical = 10.dp)
-                .focusRequester(focus)
-                .onFocusChanged { st ->
-                    focused = st.isFocused
-                    if (st.isFocused) onChange(value.copy(selection = TextRange(0, value.text.length)))
-                },
-        )
+                .padding(vertical = 10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (value.isEmpty()) Text(hint, style = style.copy(color = C.Muted), maxLines = 1)
+            BasicTextField(
+                value = value,
+                onValueChange = { v -> onChange(v.filter { it.isDigit() }.take(2)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ime),
+                keyboardActions = KeyboardActions(onNext = { onNext() }, onDone = { onNext() }),
+                textStyle = style,
+                cursorBrush = SolidColor(accent),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(focus)
+                    .semantics { contentDescription = caption }
+                    .onFocusChanged { st ->
+                        if (st.isFocused && !focused) onFocus()
+                        focused = st.isFocused
+                    },
+            )
+        }
         Spacer(Modifier.height(6.dp))
         Txt(caption, 12.sp, C.Text3)
     }
