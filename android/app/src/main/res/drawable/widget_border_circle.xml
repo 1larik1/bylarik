@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <!-- Прозрачная заливка обязательна: без неё GradientDrawable с цветовым фильтром
+         закрашивает фигуру целиком. -->
+    <solid android:color="#00000000" />
     <stroke android:width="2.5dp" android:color="#FFFFFFFF" />
     <size android:width="120dp" android:height="120dp" />
 </shape>

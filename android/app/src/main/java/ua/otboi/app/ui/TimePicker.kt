@@ -130,9 +130,10 @@ fun TimeDialog(hour: Int, minute: Int, days: Set<Int>, onDone: (Int, Int) -> Uni
                 } else {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                         DigitField(hText, T.hoursWord, hFocus, ImeAction.Next, onNext = { runCatching { mFocus.requestFocus() } }) { v ->
+                            val typed = v.text != hText.text
                             hText = v
-                            // Две цифры часов — сразу к минутам.
-                            if (v.text.length == 2) runCatching { mFocus.requestFocus() }
+                            // Ввели две цифры часов — сразу к минутам (но не при простом выделении).
+                            if (typed && v.text.length == 2) runCatching { mFocus.requestFocus() }
                         }
                         Text(
                             ":", color = accent, fontFamily = d.small, fontWeight = d.smallWeight,

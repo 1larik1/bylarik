@@ -205,7 +205,25 @@ def set_lang(tag):
 
 
 def open_tab(name):
+    if tap(name, exact=True, wait=3, tries=2):
+        return True
+    # Приложение не на экране (например, после звонка) — открываем и пробуем ещё раз.
+    shell("input keyevent KEYCODE_WAKEUP")
+    shell("wm dismiss-keyguard")
+    shell(f"am start -W -n {PKG}/.ui.MainActivity")
+    time.sleep(4)
     return tap(name, exact=True, wait=3)
+
+
+def more_menu(tab="Ещё", back="Назад"):
+    """Вкладка «Ещё», главное меню (если открыт раздел — назад)."""
+    open_tab(tab)
+    for _ in range(2):
+        b = find(back, exact=True)
+        if not b:
+            break
+        shell(f"input tap {b[0]} {b[1]}")
+        time.sleep(1.5)
 
 
 def hide_ime():
@@ -231,13 +249,7 @@ def find_all(text, exact=True):
 
 def open_more(tab, item, back="Назад"):
     """«Ещё» → раздел. Если открыт другой раздел — сначала назад в меню."""
-    open_tab(tab)
-    for _ in range(2):
-        b = find(back, exact=True)
-        if not b:
-            break
-        shell(f"input tap {b[0]} {b[1]}")
-        time.sleep(1.5)
+    more_menu(tab, back)
     p = scroll_to(item)
     if not p:
         problems.append(f"в «{tab}» нет раздела «{item}»")
@@ -282,7 +294,7 @@ def grant():
 
 def stop_ringing(dismiss_label):
     """Выключить звонок: кнопкой или, если стоит «Как на iPhone», провести по полоске."""
-    s = find("Проведи, чтобы выключить", exact=True)
+    s = find("Проведи, чтобы выключить", exact=True) or find("Slide to stop", exact=True)
     if s:
         y = s[1]
         shell(f"input swipe 150 {y} {W - 60} {y} 700")
@@ -624,7 +636,7 @@ def check_mode():
         check("способы выключения")
         # Для теста ставим «Как на iPhone» — проверим выключение свайпом.
         tap("Как на iPhone", exact=True, wait=2)
-    open_tab("Ещё")
+    more_menu()
     if scroll_to("Удалить приложение"):
         shot("09_ru_udalit")
     else:
@@ -635,8 +647,8 @@ def check_mode():
     open_more("Ещё", "Проверка")
     test_alarm("Тестовый будильник через минуту", "Разбудить сейчас", "Выключить", "10_ru", "Будильники", "Сегодня не будить")
     check("тестовый будильник")
-    if open_more("Ещё", "Как выключать будильник"):
-        tap("Кнопки", exact=True, wait=2)
+    if not (open_more("Ещё", "Как выключать будильник") and tap("Кнопки", exact=True, wait=2)):
+        problems.append("не вернул способ выключения «Кнопки»")
 
     # 5. Украинский и английский: главный экран и «Ещё».
     set_lang("uk-UA")

@@ -315,7 +315,8 @@ fun InputField(value: String, onChange: (String) -> Unit, placeholder: String, m
                 singleLine = true,
                 textStyle = TextStyle(color = C.Text, fontSize = 15.sp, fontFamily = Onest),
                 cursorBrush = SolidColor(accent),
-                modifier = Modifier.fillMaxWidth(),
+                // Подсказка как описание поля: её прочитает TalkBack (и найдёт автотест).
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = placeholder },
             )
         }
     }
