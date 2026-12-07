@@ -64,6 +64,7 @@ import kotlin.random.Random
 class RingActivity : ComponentActivity() {
     companion object {
         const val EXTRA_PREVIEW = "preview"
+        const val EXTRA_TIMER = "timer"
 
         fun preview(ctx: Context, style: String) {
             ctx.startActivity(Intent(ctx, RingActivity::class.java).putExtra(EXTRA_PREVIEW, style))
@@ -97,9 +98,28 @@ class RingActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.BLACK),
         )
+        val timer = intent?.getBooleanExtra(EXTRA_TIMER, false) == true
         setContent {
             OtboiTheme {
-                if (previewStyle != null) {
+                if (timer) {
+                    val total by ua.otboi.app.alarm.TimerService.ringing.collectAsState()
+                    LaunchedEffect(total) {
+                        if (total == null) finish()
+                    }
+                    total?.let { t ->
+                        TimerRingScreen(
+                            t,
+                            onStop = {
+                                ua.otboi.app.alarm.TimerService.send(this, ua.otboi.app.alarm.TimerService.ACTION_STOP)
+                                finish()
+                            },
+                            onPlus = {
+                                ua.otboi.app.alarm.TimerService.send(this, ua.otboi.app.alarm.TimerService.ACTION_PLUS)
+                                finish()
+                            },
+                        )
+                    }
+                } else if (previewStyle != null) {
                     val now = System.currentTimeMillis()
                     RingScreen(
                         RingInfo(Fmt.hm(now), T.previewBanner, now),
@@ -260,6 +280,45 @@ private fun RingScreen(info: RingInfo, snoozeMin: Int, style: String, onDismiss:
                 OutlineButton(T.snoozeBtn(snoozeMin), height = 56.dp, onClick = onSnooze)
             }
         }
+    }
+}
+
+/** Звонок таймера: всегда простые кнопки, без заданий. */
+@Composable
+private fun TimerRingScreen(total: Long, onStop: () -> Unit, onPlus: () -> Unit) {
+    val accent = LocalAccent.current
+    val d = LocalDigits.current
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) {
+            value = System.currentTimeMillis()
+            delay(1_000L)
+        }
+    }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(C.Bg)
+            .safeDrawingPadding()
+            .padding(horizontal = 24.dp, vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Spacer(Modifier.weight(1f))
+        Box(
+            Modifier.size(88.dp).clip(CircleShape).background(C.PurpleDeep),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Ic.hourglass, null, tint = accent, modifier = Modifier.size(44.dp))
+        }
+        Spacer(Modifier.height(20.dp))
+        Txt(T.timerDoneTitle, 14.sp, C.PurpleLight, FontWeight.SemiBold, letterSpacing = 3.sp)
+        Spacer(Modifier.height(8.dp))
+        ClockText(Fmt.hm(now), d.heroSize, d.hero, d.heroWeight, C.Hero, accent, spacing = d.heroSpacing)
+        Spacer(Modifier.height(10.dp))
+        Txt(T.timerDone(ua.otboi.app.alarm.ClockFmt.timer(total)), 18.sp, C.Text2, align = TextAlign.Center)
+        Spacer(Modifier.weight(1.3f))
+        PrimaryButton(T.stop, height = 64.dp, onClick = onStop)
+        Spacer(Modifier.height(12.dp))
+        OutlineButton(T.plusMin(1), height = 56.dp, onClick = onPlus)
     }
 }
 

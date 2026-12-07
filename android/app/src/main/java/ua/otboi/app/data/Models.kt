@@ -155,6 +155,8 @@ data class AppSettings(
     val voiceAlert: Boolean = true,
     val voiceNote: Boolean = true,
     val voiceRepeat: Boolean = false,
+    /** Мелодия таймера (по умолчанию «Колокольчики», сразу в полную громкость). */
+    val timerSound: Sound = Sound(uri = Sound.BUILTIN + "bl_chimes", gradual = false),
 )
 
 /** Способы выключить звонящий будильник. */

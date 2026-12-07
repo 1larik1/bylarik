@@ -1,6 +1,6 @@
 {
-  "version": "1.4.2",
-  "uk": "Голос під час дзвінка: за кілька секунд мелодія стихає, і телефон каже час, погоду і що вдягнути, чи є тривога, а також опис і нагадування будильника. Вмикається в «Ще» → «Голос під час дзвінка», там же можна послухати, як це звучить. Працює без інтернету.",
-  "ru": "Голос при звонке: через пару секунд мелодия стихает, и телефон говорит время, погоду и что надеть, есть ли тревога, а также описание и напоминание будильника. Включается в «Ещё» → «Голос при звонке», там же можно послушать, как это звучит. Работает без интернета.",
-  "en": "Voice when the alarm rings: after a couple of seconds the sound gets quieter and the phone tells you the time, the weather and what to wear, whether there's an alert, and the alarm's description and reminder. Turn it on in More → Voice when it rings, where you can also listen to a sample. Works offline."
+  "version": "1.4.3",
+  "uk": "Нова вкладка «Таймер»: таймер і секундомір. Таймер можна виставити коліщатами або запустити одним дотиком (1, 3, 5, 10 хв…), поставити на паузу, додати хвилину і вибрати свою мелодію. Він задзвонить, навіть якщо застосунок закритий, а поки йде — видно в шторці. Секундомір рахує соті частки й кола, найшвидше коло зелене, найповільніше червоне.",
+  "ru": "Новая вкладка «Таймер»: таймер и секундомер. Таймер можно выставить колёсиками или запустить одним касанием (1, 3, 5, 10 мин…), поставить на паузу, добавить минуту и выбрать свою мелодию. Он зазвонит, даже если приложение закрыто, а пока идёт — виден в шторке. Секундомер считает сотые доли и круги, самый быстрый круг зелёный, самый медленный красный.",
+  "en": "A new Timer tab with a timer and a stopwatch. Set the timer with wheels or start it with one tap (1, 3, 5, 10 min…), pause it, add a minute and pick its sound. It rings even when the app is closed and shows in the notification shade while it runs. The stopwatch counts hundredths and laps; the fastest lap is green, the slowest red."
 }

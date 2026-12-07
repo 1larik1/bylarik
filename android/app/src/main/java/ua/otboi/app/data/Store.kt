@@ -180,6 +180,8 @@ object Store {
             .put("dismiss", s.dismissStyle).put("wshape", s.widgetShape)
             .put("voice", s.voice).put("vW", s.voiceWeather).put("vA", s.voiceAlert)
             .put("vN", s.voiceNote).put("vR", s.voiceRepeat)
+            .put("tsU", s.timerSound.uri).put("tsN", s.timerSound.name).put("tsF", s.timerSound.file)
+            .put("tsV", s.timerSound.vibrate)
             .put("v", SETTINGS_VERSION)
             .toString()
     }
@@ -219,6 +221,14 @@ object Store {
             voiceAlert = o.optBoolean("vA", d.voiceAlert),
             voiceNote = o.optBoolean("vN", d.voiceNote),
             voiceRepeat = o.optBoolean("vR", d.voiceRepeat),
+            timerSound = if (o.has("tsU")) {
+                Sound(
+                    uri = o.optString("tsU", d.timerSound.uri), name = o.optString("tsN", ""), gradual = false,
+                    vibrate = o.optBoolean("tsV", true), file = o.optBoolean("tsF", false),
+                )
+            } else {
+                d.timerSound
+            },
         )
     }
 

@@ -241,7 +241,7 @@ private fun DigitField(
 /** Барабан с цифрами (бесконечная прокрутка, доводка к центру). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun Wheel(count: Int, value: Int, onChange: (Int) -> Unit) {
+fun Wheel(count: Int, value: Int, width: androidx.compose.ui.unit.Dp = 112.dp, onChange: (Int) -> Unit) {
     val d = LocalDigits.current
     val itemH = 64.dp
     val loops = 200
@@ -255,7 +255,7 @@ fun Wheel(count: Int, value: Int, onChange: (Int) -> Unit) {
     }
     LaunchedEffect(centered) { onChange(centered % count) }
 
-    Box(Modifier.width(112.dp).height(itemH * 3), contentAlignment = Alignment.Center) {
+    Box(Modifier.width(width).height(itemH * 3), contentAlignment = Alignment.Center) {
         Box(
             Modifier
                 .fillMaxWidth()

@@ -110,4 +110,36 @@ class FeaturesTest {
         assertEquals("мінус 5", ua.otboi.app.i18n.Uk.vTemp(-5))
         assertEquals("minus 1 degree", ua.otboi.app.i18n.En.vTemp(-1))
     }
+
+    @Test
+    fun timerAndStopwatch() {
+        val f = ua.otboi.app.alarm.ClockFmt
+        assertEquals("05:00", f.timer(5 * 60_000L))
+        assertEquals("00:01", f.timer(1L)) // округляем вверх: 0:00 — только в момент звонка
+        assertEquals("00:00", f.timer(0L))
+        assertEquals("1:02:03", f.timer((3600 + 2 * 60 + 3) * 1000L))
+        assertEquals("00:41.27", f.stopwatch(41_270L))
+        assertEquals("1:00:00.05", f.stopwatch(3_600_050L))
+
+        val t = ua.otboi.app.alarm.TimerState(setMs = 60_000L, totalMs = 60_000L, endAt = 1_000_000L)
+        assertTrue(t.running)
+        assertEquals(30_000L, t.left(970_000L))
+        assertEquals(0L, t.left(2_000_000L))
+        val p = t.copy(endAt = 0L, remainingMs = 12_000L)
+        assertTrue(p.paused)
+        assertEquals(12_000L, p.left(5L))
+        assertTrue(ua.otboi.app.alarm.TimerState().idle)
+
+        val sw = ua.otboi.app.alarm.StopwatchState(startedAt = 0L, accumulated = 9_000L, laps = listOf(2_000L, 5_000L, 9_000L))
+        assertEquals(listOf(2_000L, 3_000L, 4_000L), sw.lapDurations)
+        assertEquals(9_000L, sw.elapsed(123L))
+        val running = sw.copy(startedAt = 100L)
+        assertEquals(9_500L, running.elapsed(600L))
+
+        for (lang in ua.otboi.app.i18n.L.all) {
+            assertTrue(lang.plusMin(1).contains("1"))
+            assertTrue(lang.timerDone("05:00").contains("05:00"))
+            assertTrue(lang.lapN(3).contains("3"))
+        }
+    }
 }

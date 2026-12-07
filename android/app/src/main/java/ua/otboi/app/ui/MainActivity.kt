@@ -38,9 +38,25 @@ import ua.otboi.app.data.Store
 import ua.otboi.app.i18n.T
 import ua.otboi.app.update.Updater
 
+/** Открыть нужную вкладку (например, «Таймер» из уведомления). */
+object Nav {
+    val openTab = kotlinx.coroutines.flow.MutableStateFlow<Int?>(null)
+
+    fun from(intent: android.content.Intent?) {
+        val t = intent?.getIntExtra(ua.otboi.app.alarm.Clocks.EXTRA_TAB, -1) ?: -1
+        if (t >= 0) openTab.value = t
+    }
+}
+
 class MainActivity : ComponentActivity() {
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        Nav.from(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Nav.from(intent)
         ua.otboi.app.i18n.L.init(this)
         applyBars(Palettes.byId(Store.settings.value.themeId).light)
         setContent {
@@ -99,6 +115,13 @@ fun AppRoot() {
     var editing by remember { mutableStateOf<Alarm?>(null) }
     var editingNew by remember { mutableStateOf(false) }
     val update by Updater.state.collectAsState()
+    val navTo by Nav.openTab.collectAsState()
+    LaunchedEffect(navTo) {
+        navTo?.let {
+            tab = it
+            Nav.openTab.value = null
+        }
+    }
 
     LaunchedEffect(s.stateId, s.districtId, s.communityId) {
         if (s.stateId > 0) {
@@ -127,6 +150,7 @@ fun AppRoot() {
                 )
                 1 -> NewsScreen()
                 2 -> RegionScreen(onDone = { tab = 0 })
+                ua.otboi.app.alarm.Clocks.TAB_TIMER -> ClocksScreen()
                 else -> MoreScreen()
             }
         }
@@ -143,11 +167,13 @@ fun AppRoot() {
 
 @Composable
 fun BottomNav(tab: Int, badgeOnMore: Boolean = false, onTab: (Int) -> Unit) {
+    // Номер вкладки не совпадает с местом: «Таймер» (4) стоит второй, остальные номера прежние.
     val items = listOf(
-        Ic.clock to T.tabAlarms,
-        Ic.rss to T.tabNews,
-        Ic.map to T.tabPlace,
-        Ic.dots to T.tabMore,
+        Triple(0, Ic.clock, T.tabAlarms),
+        Triple(ua.otboi.app.alarm.Clocks.TAB_TIMER, Ic.hourglass, T.tabTimer),
+        Triple(1, Ic.rss, T.tabNews),
+        Triple(2, Ic.map, T.tabPlace),
+        Triple(3, Ic.dots, T.tabMore),
     )
     Column(Modifier.fillMaxWidth().background(C.Nav)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(C.NavStroke))
@@ -155,7 +181,7 @@ fun BottomNav(tab: Int, badgeOnMore: Boolean = false, onTab: (Int) -> Unit) {
             Modifier.fillMaxWidth().navigationBarsPadding().height(74.dp).padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            items.forEachIndexed { i, (icon, label) ->
+            items.forEach { (i, icon, label) ->
                 val sel = i == tab
                 Column(
                     Modifier.weight(1f).fillMaxHeight().clickable { onTab(i) },
@@ -164,7 +190,7 @@ fun BottomNav(tab: Int, badgeOnMore: Boolean = false, onTab: (Int) -> Unit) {
                 ) {
                     Box(
                         Modifier
-                            .size(58.dp, 30.dp)
+                            .size(54.dp, 30.dp)
                             .clip(RoundedCornerShape(15.dp))
                             .background(if (sel) C.PurpleDeep else Color.Transparent),
                         contentAlignment = Alignment.Center,

@@ -88,5 +88,18 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Будильник проверяет воздушную тревогу, ждёт отбоя и звонит" />
         </service>
+
+        <receiver
+            android:name=".alarm.ClockReceiver"
+            android:exported="false" />
+
+        <service
+            android:name=".alarm.TimerService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Звонок таймера, пока его не выключат" />
+        </service>
     </application>
 </manifest>

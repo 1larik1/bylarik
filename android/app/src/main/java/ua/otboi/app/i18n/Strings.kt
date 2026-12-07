@@ -407,6 +407,35 @@ abstract class Strings {
     abstract val voiceOn: String
     abstract val voiceOff: String
 
+    // 1.4.3: таймер и секундомер
+    abstract val tabTimer: String
+    abstract val segTimer: String
+    abstract val segStopwatch: String
+    abstract val unitH: String
+    abstract val unitM: String
+    abstract val unitS: String
+    abstract val quickStart: String
+    abstract val timerSoundLabel: String
+    abstract val cStart: String
+    abstract val cPause: String
+    abstract val cResume: String
+    abstract val cReset: String
+    abstract val cLap: String
+    abstract fun plusMin(n: Int): String
+    abstract fun timerEndsAt(time: String): String
+    abstract val timerPausedLabel: String
+    abstract fun timerOf(total: String): String
+    abstract fun timerLeft(left: String): String
+    abstract val timerDoneTitle: String
+    abstract fun timerDone(total: String): String
+    abstract fun lapN(n: Int): String
+    abstract val chTimer: String
+    abstract val chTimerDesc: String
+    abstract val swNotifTitle: String
+    abstract fun swPaused(t: String): String
+    abstract val timerNotifTitle: String
+    abstract val timerPausedTitle: String
+
     // Виджет
     abstract val wWaiting: String
     abstract val wPickPlace: String

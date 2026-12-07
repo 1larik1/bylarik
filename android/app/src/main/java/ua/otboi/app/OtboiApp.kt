@@ -34,6 +34,8 @@ class OtboiApp : Application() {
         Store.init(this)
         Th.p = Palettes.byId(Store.settings.value.themeId)
         Notifs.createChannels(this)
+        ua.otboi.app.alarm.Clocks.createChannel(this)
+        ua.otboi.app.alarm.Clocks.restore(this)
         watchWidget()
     }
 
@@ -59,6 +61,7 @@ class OtboiApp : Application() {
         super.onConfigurationChanged(newConfig)
         L.init(this)
         Notifs.createChannels(this)
+        ua.otboi.app.alarm.Clocks.createChannel(this)
         Widgets.update(this)
     }
 }

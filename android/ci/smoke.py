@@ -657,6 +657,51 @@ def check_mode():
         check("способы выключения")
         # Для теста ставим «Как на iPhone» — проверим выключение свайпом.
         tap("Как на iPhone", exact=True, wait=2)
+    # Таймер и секундомер.
+    if open_tab("Таймер"):
+        time.sleep(2)
+        shot("11t_ru_taimer")
+        if tap("1 мин", exact=True, wait=3):
+            shot("11t_ru_taimer_idet")
+            if tap("Пауза", exact=True, wait=2):
+                shot("11t_ru_taimer_pauza")
+                if not tap("Продолжить", exact=True, wait=2):
+                    problems.append("таймер: нет «Продолжить» на паузе")
+            # Ждём звонка таймера (около минуты).
+            rang = None
+            for _ in range(45):
+                rang = find("ВРЕМЯ ВЫШЛО", exact=True)
+                if rang:
+                    break
+                time.sleep(2)
+            if rang:
+                shot("11t_ru_taimer_zvonit")
+                log("таймер зазвонил: " + " / ".join(texts()[:8]))
+                tap("Стоп", exact=True, wait=3)
+                if find("ВРЕМЯ ВЫШЛО", exact=True):
+                    problems.append("«Стоп» не выключил таймер")
+            else:
+                problems.append("таймер не зазвонил")
+                log("на экране: " + " / ".join(texts()[:15]))
+        else:
+            problems.append("нет быстрого старта «1 мин»")
+        open_tab("Таймер")
+        if tap("Секундомер", exact=True, wait=2):
+            tap("Старт", exact=True, wait=2)
+            tap("Круг", exact=True, wait=1.5)
+            tap("Круг", exact=True, wait=1)
+            tap("Пауза", exact=True, wait=1)
+            shot("11s_ru_sekundomer")
+            log("секундомер: " + " / ".join(texts()[:14]))
+            if not find("Круг 2", exact=True):
+                problems.append("секундомер: нет кругов")
+            tap("Сброс", exact=True, wait=1)
+        else:
+            problems.append("нет переключателя «Секундомер»")
+        check("таймер и секундомер")
+    else:
+        problems.append("нет вкладки «Таймер»")
+
     # Голос при звонке.
     global VOICE_CHECK
     if open_more("Ещё", "Голос при звонке"):

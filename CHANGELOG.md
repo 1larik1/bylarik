@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.3
+
+- **Timer** on a new Timer tab. Set it with wheels (hours, minutes, seconds) or tap a quick start: 1, 3, 5, 10, 15, 30 minutes or 1 hour. Pause, resume, reset, add 1 or 5 minutes. It has its own sound (Chimes by default, any built-in sound, a phone sound or your own file).
+- The timer rings through an exact Android alarm, so it works with the app closed and the screen off; nothing runs in the background while it counts down. The notification shade shows the countdown with +1 min, Pause and Reset. When time's up, a full-screen alert offers Stop and +1 min; it goes quiet by itself after 10 minutes.
+- **Stopwatch** with hundredths and laps. The fastest lap is green and the slowest red. It keeps counting if you close the app, and shows in the notification shade.
+
 ## 1.4.2
 
 - **Voice when the alarm rings.** Four seconds in, the sound gets quieter and the phone says good morning, the time, why it's waking you (no alert, or the all-clear was at 06:40), the weather and what to wear, plus the alarm's description and reminder. Choose what to include in **More → Voice when it rings**, where **Listen** plays a sample. It can repeat every minute until you stop or snooze it.

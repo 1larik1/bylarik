@@ -29,6 +29,7 @@ If there's an alert in your area when your alarm is due, bylarik doesn't wake yo
 - **Description and reminder.** Give an alarm a name ("Work") and a note ("Take the keys") that shows big on the ringing screen. Get a heads-up 15 minutes to 8 hours before, and skip a single alarm from that notification or from the editor.
 - **Set the time your way:** wheels, or type the hours and minutes on the keyboard.
 - **Voice when it rings** (optional): the time, the weather and what to wear, the alert status, and the alarm's reminder, read out by the phone's own text-to-speech. Works offline.
+- **Timer and stopwatch** on their own tab. The timer rings even with the app closed; the stopwatch keeps laps.
 - **Five ways to stop the alarm:** buttons, iPhone-style (big Snooze, slide to stop), hold, solve a sum, or shake the phone. Try each one without sound.
 - **Weather and what to wear.** The forecast for your oblast's main city and a short clothing tip, both on the main screen and on the ringing screen.
 - **Telegram news.** Posts from public monitoring channels, filtered down to the ones about alerts. They're for information only; the decision to wake you never depends on them.
