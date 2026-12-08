@@ -151,7 +151,7 @@ jobs:
     name: Emulator check (Android 14)
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
 

@@ -422,19 +422,57 @@ def world_test():
     check("мировые часы")
 
 
+def screen_state():
+    """Для журнала: экран включён ли, показана ли блокировка."""
+    p = shell("dumpsys power", timeout=30).stdout
+    w = re.search(r"mWakefulness=(\w+)", p)
+    a = shell("dumpsys activity activities", timeout=60).stdout
+    k = re.search(r"mKeyguardShowing=(\w+)", a) or re.search(r"keyguardShowing=(\w+)", a)
+    o = re.search(r"mAodShowing=(\w+)", a)
+    return f"экран {w.group(1) if w else '?'}, блокировка {k.group(1) if k else '?'}, aod {o.group(1) if o else '?'}"
+
+
+def app_logcat(n=25):
+    out = adb("logcat", "-d", timeout=60).stdout
+    keys = ("RingActivity", "BAL_", "FullScreen", "fullScreen", "FSI", "WakeCheck", "ua.otboi.app")
+    lines = [l[:220] for l in out.splitlines() if any(k in l for k in keys)]
+    return "\n".join(lines[-n:])
+
+
+def wait_check(seconds):
+    """Ждём вопрос «Ты встал?»: (показан экран, есть уведомление)."""
+    notif = False
+    for _ in range(max(1, seconds // 3)):
+        if "Ты встал?" in notif_text():
+            notif = True
+            if wait_for("Ты встал?", 6):
+                return True, True
+        time.sleep(2)
+    return False, notif
+
+
 def wake_check_test():
-    """После выключения тестового будильника: через минуту «Ты встал?»; молчим — звонит снова; потом «Я встал»."""
-    log("контроль подъёма: жду «Ты встал?»")
-    shell("input keyevent KEYCODE_WAKEUP")
-    if not wait_for("Ты встал?", 100):
-        problems.append("контроль подъёма: не спросил «Ты встал?»")
-        log("уведомление: " + notif_text())
+    """После выключения тестового будильника телефон снова «засыпает». Через минуту — «Ты встал?»;
+    молчим — будильник звонит снова; второй раз отвечаем «Я встал»."""
+    log("контроль подъёма: " + screen_state())
+    shell("input keyevent KEYCODE_SLEEP")
+    adb("logcat", "-c")
+    log("контроль подъёма: экран выключен, жду «Ты встал?»")
+    shown, notif = wait_check(110)
+    if not shown:
+        if notif:
+            problems.append("контроль подъёма: уведомление есть, а экрана «Ты встал?» нет")
+            shot("10k_ru_tolko_uvedomlenie")
+        else:
+            problems.append("контроль подъёма: не спросил «Ты встал?»")
+        log("состояние: " + screen_state())
+        log("журнал системы:\n" + app_logcat())
     else:
         shot("10k_ru_ty_vstal")
-        log("спросил: " + " / ".join(texts()[:8]))
+        log("спросил: " + " / ".join(texts()[:8]) + "; " + screen_state())
         # Не отвечаем — через 30 секунд будильник должен зазвонить снова.
         again = None
-        for _ in range(30):
+        for _ in range(25):
             time.sleep(2)
             if not find("Ты встал?", exact=True):
                 again = find("Проведи, чтобы выключить", exact=True) or find("Выключить", exact=True)
@@ -445,7 +483,10 @@ def wake_check_test():
             log("контроль подъёма: нет ответа — звонит снова. " + notif_text())
             stop_ringing("Выключить")
             # Второй раз отвечаем «Я встал».
-            if wait_for("Ты встал?", 100):
+            shell("input keyevent KEYCODE_SLEEP")
+            shown2, _ = wait_check(110)
+            if shown2:
+                shot("10k_ru_ty_vstal_2")
                 tap("Я встал", exact=True, wait=3)
                 if find("Ты встал?", exact=True):
                     problems.append("контроль подъёма: «Я встал» не сработал")
@@ -456,10 +497,21 @@ def wake_check_test():
         else:
             problems.append("контроль подъёма: без ответа будильник не зазвонил снова")
             log("на экране: " + " / ".join(texts()[:10]))
+            log("журнал системы:\n" + app_logcat())
     check("контроль подъёма (звонок)")
+    # Если что-то осталось звонить — выключаем, чтобы не мешало дальше.
+    shell("input keyevent KEYCODE_WAKEUP")
+    time.sleep(2)
+    for _ in range(2):
+        if not ringing() or find("Ты встал?", exact=True):
+            break
+        stop_ringing("Выключить")
+    if find("Ты встал?", exact=True):
+        tap("Я встал", exact=True, wait=2)
+    shell("wm dismiss-keyguard")
     shell(f"am start -W -n {PKG}/.ui.MainActivity")
     time.sleep(3)
-    # Выключаем, чтобы не мешал дальше.
+    # Выключаем контроль, чтобы не мешал дальше.
     if open_more("Ещё", "Контроль подъёма"):
         tap("Спрашивать «Ты встал?»", exact=True, wait=2)
 
