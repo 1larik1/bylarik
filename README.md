@@ -21,7 +21,7 @@ If there's an alert in your area when your alarm is due, bylarik doesn't wake yo
 - **Three rules per alarm** for when an alert is on:
   - *After the all-clear* waits and rings as soon as the alert ends.
   - *Don't wake me* skips the alarm for that day.
-  - *Always wake me* ignores alerts.
+  - *Always wake me* ignores alerts. New alarms start with this rule; switch it per alarm.
 - **Your exact area.** Pick an oblast, a district or a community. Since December 2025 alerts are declared per district, so this matters.
 - **A safe default.** If the alert data can't be reached at all, the alarm rings anyway.
 - **Backup data source.** If the main source is down, bylarik uses a second one before giving up.
@@ -29,7 +29,8 @@ If there's an alert in your area when your alarm is due, bylarik doesn't wake yo
 - **Description and reminder.** Give an alarm a name ("Work") and a note ("Take the keys") that shows big on the ringing screen. Get a heads-up 15 minutes to 8 hours before, and skip a single alarm from that notification or from the editor.
 - **Set the time your way:** wheels, or type the hours and minutes on the keyboard.
 - **Voice when it rings** (optional): the time, the weather and what to wear, the alert status, and the alarm's reminder, read out by the phone's own text-to-speech. Works offline.
-- **Timer and stopwatch** on their own tab. The timer rings even with the app closed; the stopwatch keeps laps.
+- **Wake-up check** (optional): a few minutes after you stop the alarm, the phone asks "Are you up?". No answer, and the alarm rings again (up to 3 times).
+- **Clock tab:** a timer that rings even with the app closed, a stopwatch with laps, and a world clock with 65 cities.
 - **Five ways to stop the alarm:** buttons, iPhone-style (big Snooze, slide to stop), hold, solve a sum, or shake the phone. Try each one without sound.
 - **Weather and what to wear.** The forecast for your oblast's main city and a short clothing tip, both on the main screen and on the ringing screen.
 - **Telegram news.** Posts from public monitoring channels, filtered down to the ones about alerts. They're for information only; the decision to wake you never depends on them.

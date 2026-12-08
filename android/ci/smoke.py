@@ -382,6 +382,88 @@ def test_alarm(button, wake_label, dismiss_label, prefix, main_tab, not_today):
         problems.append("тестовый будильник не сработал")
 
 
+def world_test():
+    """Часы → Мир: город из подсказок, город через поиск, удаление."""
+    if not tap("Мир", exact=True, wait=2):
+        problems.append("нет переключателя «Мир»")
+        return
+    shot("11w_ru_mir_pusto")
+    if not tap("Лондон", wait=2):
+        problems.append("мир: нет подсказки «Лондон»")
+    if tap("+ Добавить город", exact=True, wait=2):
+        if tap("Поиск города", exact=True, wait=1):
+            shell("input text Tok")
+            time.sleep(2)
+            shot("11w_ru_mir_poisk")
+            hide_ime()
+            if not tap("Токио", exact=True, wait=2):
+                problems.append("мир: поиск «Tok» не нашёл «Токио»")
+                shell("input keyevent KEYCODE_BACK")
+                time.sleep(1)
+        else:
+            problems.append("мир: нет поля поиска")
+    else:
+        problems.append("мир: нет кнопки «+ Добавить город»")
+    shot("11w_ru_mir")
+    log("мировые часы: " + " / ".join(texts()[:20]))
+    if not (find("Токио", exact=True) and find("Лондон", exact=True)):
+        problems.append("мир: в списке нет Лондона и Токио")
+    if tap("Изменить", exact=True, wait=1.5):
+        shot("11w_ru_mir_izmenit")
+        bins = find_all("Удалить")
+        if bins:
+            shell(f"input tap {bins[0][0]} {bins[0][1]}")
+            time.sleep(1.5)
+            if find("Лондон", exact=True):
+                problems.append("мир: удаление города не сработало")
+        tap("Готово", exact=True, wait=1)
+    else:
+        problems.append("мир: нет кнопки «Изменить»")
+    check("мировые часы")
+
+
+def wake_check_test():
+    """После выключения тестового будильника: через минуту «Ты встал?»; молчим — звонит снова; потом «Я встал»."""
+    log("контроль подъёма: жду «Ты встал?»")
+    shell("input keyevent KEYCODE_WAKEUP")
+    if not wait_for("Ты встал?", 100):
+        problems.append("контроль подъёма: не спросил «Ты встал?»")
+        log("уведомление: " + notif_text())
+    else:
+        shot("10k_ru_ty_vstal")
+        log("спросил: " + " / ".join(texts()[:8]))
+        # Не отвечаем — через 30 секунд будильник должен зазвонить снова.
+        again = None
+        for _ in range(30):
+            time.sleep(2)
+            if not find("Ты встал?", exact=True):
+                again = find("Проведи, чтобы выключить", exact=True) or find("Выключить", exact=True)
+                if again:
+                    break
+        if again:
+            shot("10k_ru_snova_zvonit")
+            log("контроль подъёма: нет ответа — звонит снова. " + notif_text())
+            stop_ringing("Выключить")
+            # Второй раз отвечаем «Я встал».
+            if wait_for("Ты встал?", 100):
+                tap("Я встал", exact=True, wait=3)
+                if find("Ты встал?", exact=True):
+                    problems.append("контроль подъёма: «Я встал» не сработал")
+                else:
+                    log("контроль подъёма: «Я встал» — больше не звонит")
+            else:
+                problems.append("контроль подъёма: второй раз не спросил")
+        else:
+            problems.append("контроль подъёма: без ответа будильник не зазвонил снова")
+            log("на экране: " + " / ".join(texts()[:10]))
+    check("контроль подъёма (звонок)")
+    shell(f"am start -W -n {PKG}/.ui.MainActivity")
+    time.sleep(3)
+    # Выключаем, чтобы не мешал дальше.
+    if open_more("Ещё", "Контроль подъёма"):
+        tap("Спрашивать «Ты встал?»", exact=True, wait=2)
+
+
 def wait_for(text, seconds=20, exact=True):
     for _ in range(max(1, seconds // 2)):
         p = find(text, exact)
@@ -657,8 +739,8 @@ def check_mode():
         check("способы выключения")
         # Для теста ставим «Как на iPhone» — проверим выключение свайпом.
         tap("Как на iPhone", exact=True, wait=2)
-    # Таймер и секундомер.
-    if open_tab("Таймер"):
+    # Часы: таймер, секундомер, мировое время.
+    if open_tab("Часы"):
         time.sleep(2)
         shot("11t_ru_taimer")
         if tap("1 мин", exact=True, wait=3):
@@ -685,7 +767,7 @@ def check_mode():
                 log("на экране: " + " / ".join(texts()[:15]))
         else:
             problems.append("нет быстрого старта «1 мин»")
-        open_tab("Таймер")
+        open_tab("Часы")
         if tap("Секундомер", exact=True, wait=2):
             tap("Старт", exact=True, wait=2)
             tap("Круг", exact=True, wait=1.5)
@@ -699,8 +781,34 @@ def check_mode():
         else:
             problems.append("нет переключателя «Секундомер»")
         check("таймер и секундомер")
+        world_test()
     else:
-        problems.append("нет вкладки «Таймер»")
+        problems.append("нет вкладки «Часы»")
+
+    # Контроль подъёма: включаем (спросить через 1 мин, ждать 30 с) — проверим на тестовом будильнике.
+    wake_check = False
+    if open_more("Ещё", "Контроль подъёма"):
+        shot("09k_ru_kontrol")
+        if tap("Спрашивать «Ты встал?»", exact=True, wait=2):
+            tap("1 мин", exact=True, wait=1.5)
+            tap("30 с", exact=True, wait=1.5)
+            shot("09k_ru_kontrol_vkl")
+            p = scroll_to("Попробовать")
+            if p:
+                shell(f"input tap {p[0]} {p[1]}")
+                if wait_for("Ты встал?", 8):
+                    shot("09k_ru_kontrol_proba")
+                    tap("Я встал", exact=True, wait=2)
+                    if find("Ты встал?", exact=True):
+                        problems.append("«Я встал» не закрыл окно проверки")
+                else:
+                    problems.append("«Попробовать» не показал «Ты встал?»")
+            wake_check = True
+        else:
+            problems.append("нет переключателя «Спрашивать «Ты встал?»»")
+        check("контроль подъёма")
+    else:
+        problems.append("нет раздела «Контроль подъёма»")
 
     # Голос при звонке.
     global VOICE_CHECK
@@ -731,6 +839,8 @@ def check_mode():
     adb("logcat", "-c")
     test_alarm("Тестовый будильник через минуту", "Разбудить сейчас", "Выключить", "10_ru", "Будильники", "Сегодня не будить")
     check("тестовый будильник")
+    if wake_check:
+        wake_check_test()
     if not (open_more("Ещё", "Как выключать будильник") and tap("Кнопки", exact=True, wait=2)):
         problems.append("не вернул способ выключения «Кнопки»")
 

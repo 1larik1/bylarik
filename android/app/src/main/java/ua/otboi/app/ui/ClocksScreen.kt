@@ -20,6 +20,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -34,14 +37,16 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import ua.otboi.app.alarm.ClockFmt
 import ua.otboi.app.alarm.Clocks
+import ua.otboi.app.data.Cities
+import ua.otboi.app.data.City
 import ua.otboi.app.data.Fmt
 import ua.otboi.app.data.Store
 import ua.otboi.app.i18n.T
 
-/** Вкладка «Таймер»: таймер и секундомер. */
+/** Вкладка «Часы»: таймер, секундомер и мировое время. */
 @Composable
 fun ClocksScreen() {
-    var stopwatch by rememberSaveable { mutableStateOf(false) }
+    var pane by rememberSaveable { mutableIntStateOf(0) }
     Column(
         Modifier
             .fillMaxSize()
@@ -50,8 +55,12 @@ fun ClocksScreen() {
             .padding(top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Segmented(listOf(T.segTimer, T.segStopwatch), if (stopwatch) 1 else 0) { stopwatch = it == 1 }
-        if (stopwatch) StopwatchPane() else TimerPane()
+        Segmented(listOf(T.segTimer, T.segStopwatch, T.segWorld), pane) { pane = it }
+        when (pane) {
+            1 -> StopwatchPane()
+            2 -> WorldPane()
+            else -> TimerPane()
+        }
     }
 }
 
@@ -366,5 +375,165 @@ private fun LapRow(title: String, lap: String, total: String, color: androidx.co
         Txt(lap, 15.sp, color, FontWeight.SemiBold)
         Spacer(Modifier.width(16.dp))
         Txt(total, 13.sp, C.Text3, modifier = Modifier.widthIn(min = 78.dp), align = TextAlign.End)
+    }
+}
+
+// MARK: мировое время
+
+@Composable
+private fun WorldPane() {
+    val s by Store.settings.collectAsState()
+    val nowMs = ticking(true, 1000L) { System.currentTimeMillis() }
+    val now = Fmt.zoned(nowMs)
+    val cities = s.worldCities.mapNotNull { Cities.byId(it) }
+    var adding by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    val accent = LocalAccent.current
+
+    fun add(id: String) = Store.updateSettings { it.copy(worldCities = (it.worldCities + id).distinct()) }
+    fun remove(id: String) = Store.updateSettings { it.copy(worldCities = it.worldCities - id) }
+
+    // Здесь: местное время для сравнения.
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            SectionLabel(T.worldLocal)
+            Txt(Fmt.weekday(now) + ", " + Fmt.dayMonth(now), 13.sp, C.Text3)
+        }
+        if (cities.isNotEmpty()) {
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(if (editing) accent else C.PurpleDeep)
+                    .clickable { editing = !editing }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+            ) {
+                Txt(if (editing) T.done else T.worldEdit, 13.sp, if (editing) C.OnAccent else C.PurplePale, FontWeight.SemiBold)
+            }
+        }
+    }
+
+    if (cities.isEmpty()) {
+        CardBox(padding = PaddingValues(horizontal = 18.dp, vertical = 22.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Ic.globe, null, tint = accent, modifier = Modifier.size(26.dp))
+                Spacer(Modifier.width(12.dp))
+                Txt(T.worldEmpty, 15.sp, C.Text2, lineHeight = 21.sp, modifier = Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(14.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Cities.suggestions.mapNotNull { Cities.byId(it) }.chunked(2).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { c ->
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .height(42.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(C.Surface2)
+                                    .clickable { add(c.id) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Txt("+ " + c.flag + " " + c.name, 14.sp, C.Text, FontWeight.SemiBold, maxLines = 1)
+                            }
+                        }
+                        repeat(2 - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
+    } else {
+        cities.forEach { c -> WorldRow(c, now, editing) { remove(c.id) } }
+    }
+
+    OutlineButton("+ " + T.worldAdd, height = 52.dp) { adding = true }
+
+    if (adding) {
+        CityPicker(exclude = s.worldCities.toSet(), onPick = { add(it.id); adding = false }, onClose = { adding = false })
+    }
+}
+
+@Composable
+private fun WorldRow(c: City, now: java.time.ZonedDateTime, editing: Boolean, onRemove: () -> Unit) {
+    val d = LocalDigits.current
+    val there = now.withZoneSameInstant(c.zoneId)
+    val off = Cities.offsetMinutes(c, now)
+    val day = T.worldDay(Cities.dayDiff(c, now))
+    val diff = if (off == 0) T.worldSame else T.worldOffset(Cities.offsetLabel(off))
+    CardBox(padding = PaddingValues(start = 16.dp, end = 14.dp, top = 12.dp, bottom = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Txt(c.flag, 26.sp, C.Text)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Txt(c.name, 17.sp, C.Text, FontWeight.SemiBold, maxLines = 1)
+                Txt("$day, $diff", 13.sp, C.Text3, maxLines = 1)
+            }
+            Spacer(Modifier.width(10.dp))
+            if (editing) {
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(C.Surface2)
+                        .clickable(onClick = onRemove),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Ic.trash, T.delete, tint = C.RedText, modifier = Modifier.size(20.dp))
+                }
+            } else {
+                androidx.compose.material3.Text(
+                    Fmt.two(there.hour) + ":" + Fmt.two(there.minute),
+                    color = C.Hero, fontFamily = d.small, fontWeight = d.smallWeight,
+                    fontSize = (34f * d.smallScale).fixedSp(),
+                )
+            }
+        }
+    }
+}
+
+/** Окно «Добавить город» с поиском по всем трём языкам. */
+@Composable
+private fun CityPicker(exclude: Set<String>, onPick: (City) -> Unit, onClose: () -> Unit) {
+    var q by remember { mutableStateOf("") }
+    val list = remember(q, exclude) { Cities.all.filter { it.id !in exclude && it.matches(q) }.sortedBy { it.name } }
+    val maxH = (LocalConfiguration.current.screenHeightDp * 0.85f).dp
+    val now = Fmt.zoned(System.currentTimeMillis())
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+            CardBox(
+                modifier = Modifier.heightIn(max = maxH),
+                background = C.Sheet,
+                border = C.Stroke,
+                radius = 28.dp,
+                padding = PaddingValues(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 14.dp),
+            ) {
+                Txt(T.worldAdd, 20.sp, C.Text, FontWeight.SemiBold, modifier = Modifier.padding(start = 4.dp))
+                Spacer(Modifier.height(12.dp))
+                InputField(q, { q = it }, T.worldSearch, Modifier.fillMaxWidth(), leading = Ic.search)
+                Spacer(Modifier.height(10.dp))
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                    if (list.isEmpty()) {
+                        Txt(T.worldNothing, 14.sp, C.Text3, modifier = Modifier.padding(12.dp))
+                    }
+                    list.forEach { c ->
+                        val there = now.withZoneSameInstant(c.zoneId)
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable { onPick(c) }
+                                .padding(horizontal = 8.dp, vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Txt(c.flag, 20.sp, C.Text)
+                            Spacer(Modifier.width(12.dp))
+                            Txt(c.name, 16.sp, C.Text, modifier = Modifier.weight(1f), maxLines = 1)
+                            Txt(Fmt.two(there.hour) + ":" + Fmt.two(there.minute), 14.sp, C.Text3)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                OutlineButton(T.cancel, height = 46.dp) { onClose() }
+            }
+        }
     }
 }

@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import ua.otboi.app.alarm.Scheduler
+import ua.otboi.app.alarm.WakeCheck
 import ua.otboi.app.alarm.WakeService
 import ua.otboi.app.data.Feed
 import ua.otboi.app.data.Fmt
@@ -59,6 +60,7 @@ private object Pages {
     const val WIDGET = "widget"
     const val DISMISS = "dismiss"
     const val VOICE = "voice"
+    const val WAKECHECK = "wakecheck"
     const val ALERT = "alert"
     const val WEATHER = "weather"
     const val CHANNELS = "channels"
@@ -126,6 +128,10 @@ private fun MoreMenu(open: (String) -> Unit) {
             open(Pages.DISMISS)
         }
         MenuRow(Ic.speaker, T.menuVoice, if (s.voice) T.voiceOn else T.voiceOff) { open(Pages.VOICE) }
+        MenuRow(
+            Ic.shield, T.menuWakeCheck,
+            if (s.wakeCheck) T.voiceOn + " · " + T.minutes(s.wakeCheckMin) else T.voiceOff,
+        ) { open(Pages.WAKECHECK) }
         MenuRow(
             Ic.warn, T.menuAlert,
             T.alertSummary(if (s.delayAfterClearMin == 0) T.immediately else T.afterMin(s.delayAfterClearMin), s.maxWaitHours),
@@ -229,6 +235,7 @@ private fun MorePage(id: String, onBack: () -> Unit) {
         Pages.WIDGET -> T.menuWidget
         Pages.DISMISS -> T.menuDismiss
         Pages.VOICE -> T.menuVoice
+        Pages.WAKECHECK -> T.menuWakeCheck
         Pages.ALERT -> T.menuAlert
         Pages.WEATHER -> T.menuWeather
         Pages.CHANNELS -> T.menuChannels
@@ -265,6 +272,7 @@ private fun MorePage(id: String, onBack: () -> Unit) {
                 Pages.WIDGET -> WidgetPage()
                 Pages.DISMISS -> DismissPage()
                 Pages.VOICE -> VoicePage()
+                Pages.WAKECHECK -> WakeCheckPage()
                 Pages.ALERT -> AlertPage()
                 Pages.WEATHER -> WeatherPage()
                 Pages.CHANNELS -> ChannelsPage()
@@ -739,4 +747,32 @@ private fun ChannelsEditor(channels: List<String>, onChanged: () -> Unit) {
     }
     if (error.isNotEmpty()) Txt(error, 12.sp, C.RedText)
     Txt(T.channelsHint, 12.sp, C.Text3, lineHeight = 16.sp)
+}
+
+@Composable
+private fun WakeCheckPage() {
+    val ctx = LocalContext.current
+    val s by Store.settings.collectAsState()
+    ToggleRow(T.wcToggle, T.wcToggleHint, s.wakeCheck) { v ->
+        Store.updateSettings { it.copy(wakeCheck = v) }
+        if (!v) WakeCheck.cancel(ctx)
+    }
+    if (s.wakeCheck) {
+        SectionLabel(T.wcAfter, Modifier.padding(top = 6.dp))
+        ChipRow(listOf(1, 2, 3, 5, 10), s.wakeCheckMin, { T.minutes(it) }) { v ->
+            Store.updateSettings { it.copy(wakeCheckMin = v) }
+        }
+        SectionLabel(T.wcWait, Modifier.padding(top = 6.dp))
+        ChipRow(listOf(30, 60, 120), s.wakeCheckSec, { if (it < 60) T.wcSec(it) else T.minutes(it / 60) }) { v ->
+            Store.updateSettings { it.copy(wakeCheckSec = v) }
+        }
+    }
+    CardBox {
+        Row(verticalAlignment = Alignment.Top) {
+            Icon(Ic.shield, null, tint = LocalAccent.current, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(12.dp))
+            Txt(T.wcExplain, 14.sp, C.Text2, lineHeight = 20.sp, modifier = Modifier.weight(1f))
+        }
+    }
+    OutlineButton(T.dismissTry, height = 50.dp) { RingActivity.previewCheck(ctx) }
 }

@@ -101,5 +101,14 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Звонок таймера, пока его не выключат" />
         </service>
+
+        <service
+            android:name=".alarm.WakeCheckService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Контроль подъёма: спросить «Ты встал?» и при молчании снова разбудить" />
+        </service>
     </application>
 </manifest>

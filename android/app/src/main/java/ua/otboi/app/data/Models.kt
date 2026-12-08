@@ -157,6 +157,12 @@ data class AppSettings(
     val voiceRepeat: Boolean = false,
     /** Мелодия таймера (по умолчанию «Колокольчики», сразу в полную громкость). */
     val timerSound: Sound = Sound(uri = Sound.BUILTIN + "bl_chimes", gradual = false),
+    /** Контроль подъёма: через сколько минут после «Выключить» спросить «Ты встал?» и сколько ждать ответа. */
+    val wakeCheck: Boolean = false,
+    val wakeCheckMin: Int = 3,
+    val wakeCheckSec: Int = 60,
+    /** Мировые часы: id городов из Cities. */
+    val worldCities: List<String> = emptyList(),
 )
 
 /** Способы выключить звонящий будильник. */

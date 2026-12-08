@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.4
+
+- **New alarms ring regardless of alerts** ("Always wake me"). If you want an alarm to wait for the all-clear or skip the day, switch it in the alarm's editor. Existing alarms keep their rule.
+- **Wake-up check** in More → Wake-up check. A set time after you stop the alarm (1 to 10 minutes), the phone vibrates and asks "Are you up?". If you don't tap **I'm up** within 30 seconds to 2 minutes, the alarm rings again; it asks at most 3 times in a row. It's off by default, and **Try it** shows the screen without the wait.
+- **World clock.** The Timer tab is now **Clock**, with Timer, Stopwatch and World. Add cities from a list of 65 (search works in Ukrainian, Russian or English), see their time, whether it's already tomorrow there and the difference with your time. Tap Edit to remove a city.
+
 ## 1.4.3
 
 - **Timer** on a new Timer tab. Set it with wheels (hours, minutes, seconds) or tap a quick start: 1, 3, 5, 10, 15, 30 minutes or 1 hour. Pause, resume, reset, add 1 or 5 minutes. It has its own sound (Chimes by default, any built-in sound, a phone sound or your own file).

@@ -65,6 +65,12 @@ class RingActivity : ComponentActivity() {
     companion object {
         const val EXTRA_PREVIEW = "preview"
         const val EXTRA_TIMER = "timer"
+        const val EXTRA_CHECK = "check"
+        const val EXTRA_CHECK_PREVIEW = "checkPreview"
+
+        fun previewCheck(ctx: Context) {
+            ctx.startActivity(Intent(ctx, RingActivity::class.java).putExtra(EXTRA_CHECK_PREVIEW, true))
+        }
 
         fun preview(ctx: Context, style: String) {
             ctx.startActivity(Intent(ctx, RingActivity::class.java).putExtra(EXTRA_PREVIEW, style))
@@ -81,7 +87,8 @@ class RingActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val previewStyle = intent?.getStringExtra(EXTRA_PREVIEW)
-        if (previewStyle == null) {
+        val checkPreview = intent?.getBooleanExtra(EXTRA_CHECK_PREVIEW, false) == true
+        if (previewStyle == null && !checkPreview) {
             if (Build.VERSION.SDK_INT >= 27) {
                 setShowWhenLocked(true)
                 setTurnScreenOn(true)
@@ -99,9 +106,26 @@ class RingActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.BLACK),
         )
         val timer = intent?.getBooleanExtra(EXTRA_TIMER, false) == true
+        val check = intent?.getBooleanExtra(EXTRA_CHECK, false) == true
         setContent {
             OtboiTheme {
-                if (timer) {
+                if (checkPreview) {
+                    // Проба из настроек: тот же экран, без вибрации и без повторного звонка.
+                    val total = Store.settings.value.wakeCheckSec * 1000L
+                    val info = remember { ua.otboi.app.alarm.WakeCheckInfo(System.currentTimeMillis() + total, total, "") }
+                    WakeCheckScreen(info, onTimeout = { finish() }) { finish() }
+                } else if (check) {
+                    val info by ua.otboi.app.alarm.WakeCheckService.pending.collectAsState()
+                    LaunchedEffect(info) {
+                        if (info == null) finish()
+                    }
+                    info?.let { i ->
+                        WakeCheckScreen(i, onTimeout = {}) {
+                            ua.otboi.app.alarm.WakeCheckService.confirm(this)
+                            finish()
+                        }
+                    }
+                } else if (timer) {
                     val total by ua.otboi.app.alarm.TimerService.ringing.collectAsState()
                     LaunchedEffect(total) {
                         if (total == null) finish()
@@ -280,6 +304,48 @@ private fun RingScreen(info: RingInfo, snoozeMin: Int, style: String, onDismiss:
                 OutlineButton(T.snoozeBtn(snoozeMin), height = 56.dp, onClick = onSnooze)
             }
         }
+    }
+}
+
+/** «Ты встал?»: обратный отсчёт по кругу и большая кнопка «Я встал». */
+@Composable
+private fun WakeCheckScreen(info: ua.otboi.app.alarm.WakeCheckInfo, onTimeout: () -> Unit, onOk: () -> Unit) {
+    val accent = LocalAccent.current
+    val track = C.Track
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) {
+            value = System.currentTimeMillis()
+            delay(200L)
+        }
+    }
+    val left = (info.deadline - now).coerceAtLeast(0L)
+    LaunchedEffect(left == 0L) { if (left == 0L) onTimeout() }
+    val progress = if (info.totalMs > 0) left.toFloat() / info.totalMs else 0f
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(C.Bg)
+            .safeDrawingPadding()
+            .padding(horizontal = 24.dp, vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Spacer(Modifier.weight(1f))
+        Txt(T.wcTitle, 34.sp, C.Text, FontWeight.Bold, align = TextAlign.Center)
+        Spacer(Modifier.height(24.dp))
+        Box(Modifier.size(196.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val sw = 10.dp.toPx()
+                val inset = sw / 2
+                val arc = Size(size.width - sw, size.height - sw)
+                drawArc(track, 0f, 360f, false, Offset(inset, inset), arc, style = Stroke(sw))
+                drawArc(accent, -90f, 360f * progress, false, Offset(inset, inset), arc, style = Stroke(sw, cap = StrokeCap.Round))
+            }
+            Txt("${(left + 999) / 1000}", 56.sp, C.Hero, FontWeight.Light)
+        }
+        Spacer(Modifier.height(20.dp))
+        Txt(T.wcHint(((left + 999) / 1000).toInt()), 16.sp, C.Text2, align = TextAlign.Center, lineHeight = 22.sp)
+        Spacer(Modifier.weight(1.3f))
+        PrimaryButton(T.wcButton, height = 72.dp, onClick = onOk)
     }
 }
 

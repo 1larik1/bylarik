@@ -141,7 +141,7 @@ fun AppRoot() {
                         editingNew = false
                     },
                     onAdd = {
-                        editing = Alarm(Store.newAlarmId(), 7, 0, Days.weekdays, true, AlertRule.AFTER_CLEAR, sound = ua.otboi.app.data.Sound.melody("bl_dawn"))
+                        editing = Alarm(Store.newAlarmId(), 7, 0, Days.weekdays, true, AlertRule.ALWAYS, sound = ua.otboi.app.data.Sound.melody("bl_dawn"))
                         editingNew = true
                     },
                     onNews = { tab = 1 },
@@ -170,7 +170,7 @@ fun BottomNav(tab: Int, badgeOnMore: Boolean = false, onTab: (Int) -> Unit) {
     // Номер вкладки не совпадает с местом: «Таймер» (4) стоит второй, остальные номера прежние.
     val items = listOf(
         Triple(0, Ic.clock, T.tabAlarms),
-        Triple(ua.otboi.app.alarm.Clocks.TAB_TIMER, Ic.hourglass, T.tabTimer),
+        Triple(ua.otboi.app.alarm.Clocks.TAB_TIMER, Ic.hourglass, T.tabClock),
         Triple(1, Ic.rss, T.tabNews),
         Triple(2, Ic.map, T.tabPlace),
         Triple(3, Ic.dots, T.tabMore),

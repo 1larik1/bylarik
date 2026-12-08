@@ -182,6 +182,8 @@ object Store {
             .put("vN", s.voiceNote).put("vR", s.voiceRepeat)
             .put("tsU", s.timerSound.uri).put("tsN", s.timerSound.name).put("tsF", s.timerSound.file)
             .put("tsV", s.timerSound.vibrate)
+            .put("wc", s.wakeCheck).put("wcMin", s.wakeCheckMin).put("wcSec", s.wakeCheckSec)
+            .put("world", org.json.JSONArray(s.worldCities))
             .put("v", SETTINGS_VERSION)
             .toString()
     }
@@ -229,6 +231,11 @@ object Store {
             } else {
                 d.timerSound
             },
+            wakeCheck = o.optBoolean("wc", d.wakeCheck),
+            wakeCheckMin = o.optInt("wcMin", d.wakeCheckMin).coerceIn(1, 30),
+            wakeCheckSec = o.optInt("wcSec", d.wakeCheckSec).coerceIn(15, 300),
+            worldCities = o.optJSONArray("world")?.let { a -> List(a.length()) { a.optString(it) }.filter { it.isNotBlank() } }
+                ?: d.worldCities,
         )
     }
 

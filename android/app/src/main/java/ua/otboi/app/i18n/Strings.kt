@@ -436,6 +436,33 @@ abstract class Strings {
     abstract val timerNotifTitle: String
     abstract val timerPausedTitle: String
 
+    // 1.4.4: контроль подъёма и мировые часы
+    abstract val wcTitle: String
+    abstract val wcButton: String
+    abstract fun wcHint(sec: Int): String
+    abstract fun wcLogScheduled(time: String): String
+    abstract fun wcLogOk(time: String): String
+    abstract val wcLogMissed: String
+    abstract val rWakeCheck: String
+    abstract val menuWakeCheck: String
+    abstract val wcToggle: String
+    abstract val wcToggleHint: String
+    abstract val wcAfter: String
+    abstract val wcWait: String
+    abstract fun wcSec(n: Int): String
+    abstract val wcExplain: String
+    abstract val tabClock: String
+    abstract val segWorld: String
+    abstract val worldAdd: String
+    abstract val worldEdit: String
+    abstract val worldEmpty: String
+    abstract val worldSearch: String
+    abstract val worldNothing: String
+    abstract val worldSame: String
+    abstract fun worldOffset(label: String): String
+    abstract fun worldDay(diff: Int): String
+    abstract val worldLocal: String
+
     // Виджет
     abstract val wWaiting: String
     abstract val wPickPlace: String

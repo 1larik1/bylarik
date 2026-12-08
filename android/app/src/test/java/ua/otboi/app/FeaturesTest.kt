@@ -142,4 +142,60 @@ class FeaturesTest {
             assertTrue(lang.lapN(3).contains("3"))
         }
     }
+
+    @Test
+    fun worldClock() {
+        val all = ua.otboi.app.data.Cities.all
+        assertEquals(all.size, all.map { it.id }.toSet().size)
+        assertTrue(all.size >= 50)
+        for (c in all) {
+            // Пояс существует в базе Java, у каждого города есть флаг из двух букв.
+            ZoneId.of(c.zone)
+            assertEquals(2, c.country.length)
+            assertEquals(4, c.flag.length) // два суррогатных символа на букву
+            assertTrue(c.en.isNotBlank() && c.uk.isNotBlank() && c.ru.isNotBlank())
+        }
+        val kyiv = ua.otboi.app.data.Cities.byId("kyiv")!!
+        assertEquals("\uD83C\uDDFA\uD83C\uDDE6", kyiv.flag)
+        assertTrue(ua.otboi.app.data.Cities.byId("tokyo")!!.matches("Tok"))
+        assertTrue(ua.otboi.app.data.Cities.byId("tokyo")!!.matches("токи"))
+        assertTrue(ua.otboi.app.data.Cities.byId("tokyo")!!.matches("Токіо"))
+        assertFalse(ua.otboi.app.data.Cities.byId("tokyo")!!.matches("лондон"))
+        ua.otboi.app.data.Cities.suggestions.forEach { assertNotNull(ua.otboi.app.data.Cities.byId(it)) }
+
+        assertEquals("0", ua.otboi.app.data.Cities.offsetLabel(0))
+        assertEquals("+7", ua.otboi.app.data.Cities.offsetLabel(420))
+        assertEquals("−7", ua.otboi.app.data.Cities.offsetLabel(-420))
+        assertEquals("+3:30", ua.otboi.app.data.Cities.offsetLabel(210))
+
+        // Зимой: Киев UTC+2, Токио UTC+9, Нью-Йорк UTC−5.
+        val now = ZonedDateTime.of(2026, 12, 8, 22, 30, 0, 0, ZoneId.of("Europe/Kiev"))
+        val tokyo = ua.otboi.app.data.Cities.byId("tokyo")!!
+        val ny = ua.otboi.app.data.Cities.byId("newyork")!!
+        val delhi = ua.otboi.app.data.Cities.byId("delhi")!!
+        assertEquals(420, ua.otboi.app.data.Cities.offsetMinutes(tokyo, now))
+        assertEquals(1, ua.otboi.app.data.Cities.dayDiff(tokyo, now))
+        assertEquals(-420, ua.otboi.app.data.Cities.offsetMinutes(ny, now))
+        assertEquals(0, ua.otboi.app.data.Cities.dayDiff(ny, now))
+        assertEquals(210, ua.otboi.app.data.Cities.offsetMinutes(delhi, now))
+        assertEquals(-1, ua.otboi.app.data.Cities.dayDiff(ny, now.withHour(3)))
+
+        for (lang in ua.otboi.app.i18n.L.all) {
+            assertTrue(lang.worldOffset("+7").contains("+7"))
+            assertNotEquals(lang.worldDay(1), lang.worldDay(0))
+            assertNotEquals(lang.worldDay(-1), lang.worldDay(0))
+            assertTrue(lang.wcHint(30).contains("30"))
+            assertNotEquals(lang.wcToggle, lang.menuWakeCheck)
+        }
+    }
+
+    @Test
+    fun wakeCheckSettings() {
+        val d = ua.otboi.app.data.AppSettings()
+        assertFalse(d.wakeCheck)
+        assertEquals(3, d.wakeCheckMin)
+        assertEquals(60, d.wakeCheckSec)
+        assertTrue(d.worldCities.isEmpty())
+        assertEquals(3, ua.otboi.app.alarm.WakeCheck.MAX_ROUNDS)
+    }
 }

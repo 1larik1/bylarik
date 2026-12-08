@@ -385,6 +385,11 @@ class ClockReceiver : BroadcastReceiver() {
             Clocks.ACTION_SW_PAUSE -> Clocks.swPause(context)
             Clocks.ACTION_SW_RESUME -> Clocks.swStart(context)
             Clocks.ACTION_SW_RESET -> Clocks.swReset(context)
+            WakeCheck.ACTION_DUE -> WakeCheckService.show(
+                context,
+                intent.getLongExtra(WakeCheck.EXTRA_ALARM, Scheduler.TEST_ID),
+                intent.getStringExtra(WakeCheck.EXTRA_LABEL) ?: Fmt.hm(System.currentTimeMillis()),
+            )
         }
     }
 }

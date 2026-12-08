@@ -42,6 +42,7 @@ object Ic {
     val trash by lazy { icon("trash", "M4 7h16", "M9 7V4h6v3", "M6 7l1 13h10l1-13") }
     val chevron by lazy { icon("chevron", "M9 6l6 6-6 6") }
     val back by lazy { icon("back", "M15 6l-6 6 6 6") }
+    val globe by lazy { icon("globe", circle(12f, 12f, 9f), "M3 12h18", "M12 3a14 14 0 0 1 0 18", "M12 3a14 14 0 0 0 0 18") }
     val search by lazy { icon("search", circle(11f, 11f, 7f), "M20 20l-4-4") }
     val bell by lazy { icon("bell", "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4l2-2z", "M10 20a2 2 0 0 0 4 0") }
     val warn by lazy { icon("warn", "M12 3l10 18H2L12 3z", "M12 10v5", "M12 18v0.01") }

@@ -132,6 +132,8 @@ class WakeService : Service() {
     // MARK: срабатывание
 
     private fun onFire(alarmId: Long, plannedIn: Long) {
+        // Новый будильник — контроль подъёма начинает счёт заново.
+        WakeCheck.reset(this)
         val planned = if (plannedIn > 0L) plannedIn else System.currentTimeMillis()
         val test = alarmId == Scheduler.TEST_ID
         val stored = Store.alarms.value.firstOrNull { it.id == alarmId }
@@ -387,7 +389,12 @@ class WakeService : Service() {
     }
 
     private fun dismiss() {
-        if (mode == Mode.RINGING) Store.addLog(T.lDismissed(RingState.current.value?.label ?: ""))
+        val info = RingState.current.value
+        if (mode == Mode.RINGING) {
+            Store.addLog(T.lDismissed(info?.label ?: ""))
+            // Контроль подъёма: через несколько минут спросим «Ты встал?».
+            if (info != null) WakeCheck.afterDismiss(this, info.alarmId, info.label)
+        }
         finish()
     }
 
