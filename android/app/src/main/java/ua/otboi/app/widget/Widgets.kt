@@ -242,73 +242,153 @@ object Widgets {
         }
     }
 
+    /** Виды виджета: id хранится в настройках (widgetShape). */
+    val styles = listOf("rect", "round", "big", "line", "alarm")
+
+    fun styleOf(id: String): String = if (id in styles) id else "rect"
+
     private fun build(ctx: Context, options: Bundle?): RemoteViews {
         val s = Store.settings.value
         val p = Palettes.byId(s.themeId)
         val now = System.currentTimeMillis()
-        val round = s.widgetShape == "round"
+        val style = styleOf(s.widgetShape)
         val (w0, h0) = size(options)
-        val v = RemoteViews(ctx.packageName, if (round) R.layout.widget_round else R.layout.widget_clock)
+        val layout = when (style) {
+            "round" -> R.layout.widget_round
+            "big" -> R.layout.widget_big
+            "line" -> R.layout.widget_line
+            "alarm" -> R.layout.widget_alarm
+            else -> R.layout.widget_clock
+        }
+        val v = RemoteViews(ctx.packageName, layout)
 
-        v.setInt(R.id.w_bg, "setColorFilter", p.sheet.argb())
-        v.setInt(R.id.w_bg, "setImageAlpha", 245)
         v.setTextColor(R.id.w_clock, p.hero.argb())
         v.setTextColor(R.id.w_date, p.text2.argb())
+        if (style != "big") {
+            v.setInt(R.id.w_bg, "setColorFilter", p.sheet.argb())
+            v.setInt(R.id.w_bg, "setImageAlpha", 245)
+        }
         val c = chip(p, now)
-        if (round) {
-            val d = roundDiameter(w0, h0)
-            v.setInt(R.id.w_border, "setColorFilter", ringColor(p, now))
-            v.setTextViewTextSize(R.id.w_clock, TypedValue.COMPLEX_UNIT_DIP, (d * 0.25f).coerceIn(26f, 64f))
-            v.setTextViewText(R.id.w_status, c.text)
-            v.setTextColor(R.id.w_status, c.color)
-        } else {
-            v.setInt(R.id.w_border, "setColorFilter", p.stroke.argb())
-            v.setTextViewTextSize(R.id.w_clock, TypedValue.COMPLEX_UNIT_DIP, rectClock(w0, h0))
-            val datePattern = "EEEE, " + T.dayMonthPattern
-            v.setCharSequence(R.id.w_date, "setFormat12Hour", datePattern)
-            v.setCharSequence(R.id.w_date, "setFormat24Hour", datePattern)
-            v.setTextViewText(R.id.w_status, c.text)
-            v.setTextColor(R.id.w_status, c.color)
-            v.setInt(R.id.w_status, "setBackgroundResource", c.bg)
+        val datePattern = "EEEE, " + T.dayMonthPattern
+        when (style) {
+            "round" -> {
+                val d = roundDiameter(w0, h0)
+                v.setInt(R.id.w_border, "setColorFilter", ringColor(p, now))
+                v.setTextViewTextSize(R.id.w_clock, TypedValue.COMPLEX_UNIT_DIP, (d * 0.25f).coerceIn(26f, 64f))
+                v.setTextViewText(R.id.w_status, c.text)
+                v.setTextColor(R.id.w_status, c.color)
+            }
+            "big" -> {
+                // На обоях: белые цифры с тенью, статус — просто цветной точкой и словом.
+                val size = when {
+                    h0 > 0 && w0 > 0 -> minOf((h0 - 50) * 0.75f, w0 * 0.3f)
+                    else -> 72f
+                }.coerceIn(40f, 110f)
+                v.setTextViewTextSize(R.id.w_clock, TypedValue.COMPLEX_UNIT_DIP, size)
+                v.setTextColor(R.id.w_clock, 0xFFFFFFFF.toInt())
+                v.setTextColor(R.id.w_date, 0xFFFFFFFF.toInt())
+                v.setCharSequence(R.id.w_date, "setFormat12Hour", datePattern)
+                v.setCharSequence(R.id.w_date, "setFormat24Hour", datePattern)
+                v.setTextViewText(R.id.w_status, c.text)
+                v.setTextColor(R.id.w_status, if (c.bg == R.drawable.widget_chip_grey) 0xFFFFFFFF.toInt() else c.color)
+            }
+            "line" -> {
+                v.setInt(R.id.w_border, "setColorFilter", p.stroke.argb())
+                val size = if (h0 > 0) (h0 * 0.42f).coerceIn(22f, 34f) else 30f
+                v.setTextViewTextSize(R.id.w_clock, TypedValue.COMPLEX_UNIT_DIP, size)
+                v.setTextViewText(R.id.w_status, c.text)
+                v.setTextColor(R.id.w_status, c.color)
+                v.setInt(R.id.w_status, "setBackgroundResource", c.bg)
+                // В узкой строке статус не помещается — оставляем часы и будильник.
+                v.setViewVisibility(R.id.w_status, if (w0 in 1..249) View.GONE else View.VISIBLE)
+            }
+            "alarm" -> {
+                v.setInt(R.id.w_border, "setColorFilter", p.stroke.argb())
+                val size = if (h0 > 0) ((h0 - 70) * 0.8f).coerceIn(30f, 72f) else 46f
+                v.setTextViewTextSize(R.id.w_alarm, TypedValue.COMPLEX_UNIT_DIP, if (w0 > 0) size.coerceAtMost(w0 * 0.3f) else size)
+                v.setTextColor(R.id.w_clock, p.text.argb())
+                v.setCharSequence(R.id.w_date, "setFormat12Hour", datePattern)
+                v.setCharSequence(R.id.w_date, "setFormat24Hour", datePattern)
+                v.setTextViewText(R.id.w_status, c.text)
+                v.setTextColor(R.id.w_status, c.color)
+                v.setInt(R.id.w_status, "setBackgroundResource", c.bg)
+            }
+            else -> {
+                v.setInt(R.id.w_border, "setColorFilter", p.stroke.argb())
+                v.setTextViewTextSize(R.id.w_clock, TypedValue.COMPLEX_UNIT_DIP, rectClock(w0, h0))
+                v.setCharSequence(R.id.w_date, "setFormat12Hour", datePattern)
+                v.setCharSequence(R.id.w_date, "setFormat24Hour", datePattern)
+                v.setTextViewText(R.id.w_status, c.text)
+                v.setTextColor(R.id.w_status, c.color)
+                v.setInt(R.id.w_status, "setBackgroundResource", c.bg)
+            }
         }
 
+        // Строка про будильник. В виде «Будильник» время будильника — главное, хвост без точки.
+        val big = style == "alarm"
+        val sep = if (big) "" else " · "
+        val onWall = style == "big"
+        val textMain = if (onWall) 0xFFFFFFFF.toInt() else p.text.argb()
+        val textSub = if (onWall) 0xFFFFFFFF.toInt() else p.text2.argb()
         val gap = (6 * ctx.resources.displayMetrics.density).toInt()
         val w = Store.waiting.value
         val next = Scheduler.next(Store.alarms.value, Fmt.zoned(now))
+        val sn = Store.snoozed.value?.takeIf { it.at > now }
+        val kicker: String
         when {
             w != null -> {
+                kicker = T.wakeDelayed
                 v.setImageViewResource(R.id.w_icon, R.drawable.ic_w_hourglass)
                 v.setInt(R.id.w_icon, "setColorFilter", p.redText.argb())
                 v.setViewVisibility(R.id.w_alarm, View.VISIBLE)
                 val struck = SpannableString(w.time)
                 struck.setSpan(StrikethroughSpan(), 0, struck.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 v.setTextViewText(R.id.w_alarm, struck)
-                v.setTextColor(R.id.w_alarm, p.text2.argb())
-                v.setTextViewText(R.id.w_tail, " · " + T.wWaiting)
+                v.setTextColor(R.id.w_alarm, textSub)
+                v.setTextViewText(R.id.w_tail, sep + T.wWaiting)
                 v.setTextColor(R.id.w_tail, p.redText.argb())
                 v.setViewPadding(R.id.w_tail, 0, 0, 0, 0)
             }
-            next != null -> {
+            sn != null -> {
+                kicker = T.snoozedLabel
                 v.setImageViewResource(R.id.w_icon, R.drawable.ic_w_alarm)
-                v.setInt(R.id.w_icon, "setColorFilter", p.accent.argb())
+                v.setInt(R.id.w_icon, "setColorFilter", p.amberText.argb())
+                v.setViewVisibility(R.id.w_alarm, View.VISIBLE)
+                v.setTextViewText(R.id.w_alarm, Fmt.hm(sn.at))
+                v.setTextColor(R.id.w_alarm, textMain)
+                v.setTextViewText(R.id.w_tail, sep + T.wSnoozed)
+                v.setTextColor(R.id.w_tail, if (onWall) textSub else p.amberText.argb())
+                v.setViewPadding(R.id.w_tail, 0, 0, 0, 0)
+            }
+            next != null -> {
+                kicker = T.nextWake
+                v.setImageViewResource(R.id.w_icon, R.drawable.ic_w_alarm)
+                v.setInt(R.id.w_icon, "setColorFilter", if (onWall) textMain else p.accent.argb())
                 v.setViewVisibility(R.id.w_alarm, View.VISIBLE)
                 v.setTextViewText(R.id.w_alarm, next.first.timeText)
-                v.setTextColor(R.id.w_alarm, p.text.argb())
+                v.setTextColor(R.id.w_alarm, textMain)
                 // День недели, а не «завтра»: так подпись не устареет в полночь, пока телефон спит.
-                v.setTextViewText(R.id.w_tail, " · " + next.second.dayOfWeek.getDisplayName(TextStyle.SHORT, T.locale))
-                v.setTextColor(R.id.w_tail, p.text2.argb())
+                val day = next.second.dayOfWeek.getDisplayName(if (big) TextStyle.FULL else TextStyle.SHORT, T.locale)
+                val label = next.first.label.takeIf { big && it.isNotBlank() }?.let { " · $it" } ?: ""
+                v.setTextViewText(R.id.w_tail, sep + day + label)
+                v.setTextColor(R.id.w_tail, textSub)
                 v.setViewPadding(R.id.w_tail, 0, 0, 0, 0)
             }
             else -> {
+                kicker = T.nextWake
                 v.setImageViewResource(R.id.w_icon, R.drawable.ic_w_alarm)
-                v.setInt(R.id.w_icon, "setColorFilter", p.muted.argb())
+                v.setInt(R.id.w_icon, "setColorFilter", if (onWall) textSub else p.muted.argb())
                 v.setViewVisibility(R.id.w_alarm, View.GONE)
                 v.setTextViewText(R.id.w_tail, T.alarmsOff)
-                v.setTextColor(R.id.w_tail, p.text3.argb())
-                v.setViewPadding(R.id.w_tail, gap, 0, 0, 0)
+                v.setTextColor(R.id.w_tail, if (onWall) textSub else p.text3.argb())
+                v.setViewPadding(R.id.w_tail, if (big) 0 else gap, 0, 0, 0)
             }
         }
-        if (!round) {
+        if (big) {
+            v.setTextViewText(R.id.w_kicker, kicker.uppercase(T.locale))
+            v.setTextColor(R.id.w_kicker, p.text2.argb())
+        }
+        if (style == "rect") {
             v.setTextViewText(R.id.w_place, Places.shortName(s))
             v.setTextColor(R.id.w_place, p.text3.argb())
         }

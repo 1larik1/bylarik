@@ -43,7 +43,7 @@ class OtboiApp : Application() {
     private fun watchWidget() {
         val app = this
         scope.launch {
-            combine(Store.alarms, Store.settings, Store.reading, Store.waiting) { a, s, r, w -> listOf(a, s, r, w) }
+            combine(Store.alarms, Store.settings, Store.reading, Store.waiting, Store.snoozed) { a, s, r, w, z -> listOf(a, s, r, w, z) }
                 .collectLatest {
                     delay(300)
                     Widgets.update(app)

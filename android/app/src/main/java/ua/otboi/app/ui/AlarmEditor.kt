@@ -265,7 +265,7 @@ fun AlarmEditor(initial: Alarm, isNew: Boolean, onClose: () -> Unit) {
             current = sound,
             onPick = { sound = it },
             onPhone = {
-                val current = if (sound.uri.isBlank() || sound.vibrationOnly || sound.file || sound.builtin != null) {
+                val current = if (sound.uri.isBlank() || sound.vibrationOnly || sound.file || sound.builtin != null || sound.music != null) {
                     Settings.System.DEFAULT_ALARM_ALERT_URI
                 } else {
                     Uri.parse(sound.uri)
@@ -281,6 +281,7 @@ fun AlarmEditor(initial: Alarm, isNew: Boolean, onClose: () -> Unit) {
             },
             onFile = { runCatching { pickFile.launch(arrayOf("audio/*")) } },
             onClose = { soundOpen = false },
+            allowMusic = true,
         )
     }
 }

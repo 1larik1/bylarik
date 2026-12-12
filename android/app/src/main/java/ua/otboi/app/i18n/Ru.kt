@@ -426,8 +426,14 @@ object Ru : Strings() {
     override val off = "выключена"
     override fun alertSummary(delay: String, hours: Int) = "звонить $delay · ждать до $hours ч"
     override fun logCount(n: Int) = if (n == 0) "пусто" else "записей: $n"
-    override val widgetShapeLabel = "Форма"
-    override fun shapeName(id: String) = if (id == "round") "Круглый" else "Прямоугольный"
+    override val widgetShapeLabel = "Вид"
+    override fun shapeName(id: String) = when (id) {
+        "round" -> "Круглый"
+        "big" -> "Крупный"
+        "line" -> "Строка"
+        "alarm" -> "Подъём"
+        else -> "Классика"
+    }
     override val widgetRoundHint = "Круглый лучше всего смотрится квадратным: зажми виджет и растяни до 2×2 или 3×3."
     override fun dismissName(id: String) = when (id) {
         "slide" -> "Как на iPhone"
@@ -539,4 +545,53 @@ object Ru : Strings() {
         else -> "Сегодня"
     }
     override val worldLocal = "ЗДЕСЬ"
+
+    override val snoozedLabel = "ОТЛОЖЕН"
+    override fun snoozedLine(label: String, left: String) = "Будильник $label · зазвонит через $left"
+    override val snoozeOff = "Выключить отложенный"
+    override val snoozeOffShort = "Выключить"
+    override fun nSnoozedUntil(time: String) = "Будильник отложен до $time"
+    override fun nSnoozedOf(label: String) = "Будильник $label"
+    override fun lSnoozeOff(label: String) = "$label: отложенный будильник выключен"
+    override val wSnoozed = "отложен"
+    override fun widgetStyleHint(id: String): String? = when (id) {
+        "round" -> widgetRoundHint
+        "big" -> "Без фона: большие цифры прямо на обоях. Лучше смотрится на тёмных обоях."
+        "line" -> "Одна строка: зажми виджет и сожми по высоте до 4×1."
+        "alarm" -> "Крупно — когда разбудит. Видно и отложенный будильник, и ожидание отбоя."
+        else -> null
+    }
+    override val musicSection = "МУЗЫКА"
+    override val musicPickHint = "Песня или плейлист по ссылке"
+    override fun musicKind(kind: String) = when (kind) {
+        "track", "watch" -> "Песня"
+        "album" -> "Альбом"
+        "playlist" -> "Плейлист"
+        "artist" -> "Исполнитель"
+        "episode", "show" -> "Подкаст"
+        else -> "Ссылка"
+    }
+    override fun musicFrom(name: String) = "Музыка из $name"
+    override fun musicNotInstalled(name: String) = "$name не установлен на этом телефоне — будет играть обычная мелодия."
+    override fun musicHowTo(app: String) = if (app == "spotify") {
+        "В Spotify открой песню, альбом или плейлист → ⋯ → «Поделиться» → «Копировать ссылку». Потом вставь её сюда."
+    } else {
+        "В YouTube Music открой песню или плейлист → ⋮ → «Поделиться» → «Копировать». Потом вставь сюда."
+    }
+    override val musicLinkHint = "Ссылка на песню или плейлист"
+    override val musicPaste = "Вставить из буфера"
+    override val musicLoadingTitle = "Узнаю название…"
+    override fun musicWrongApp(found: String, want: String) = "Это ссылка $found, а выбран $want."
+    override fun musicBadLink(name: String) = "Не вижу здесь ссылки $name."
+    override fun musicNote(sec: Int) = "Песня играет в самом приложении, на громкости мультимедиа (на время будильника она станет громче). Нужен интернет и вход в аккаунт. Не заиграет за $sec секунд — зазвонит обычная мелодия."
+    override val musicCheck = "Проверить"
+    override val musicUse = "Поставить"
+    override fun musicCheckTitle(name: String) = "Проверка: $name"
+    override fun musicCheckOpening(name: String) = "Открываю $name…"
+    override val musicCheckWaiting = "Жду, когда заиграет…"
+    override val musicCheckOk = "Играет! Так же будет и утром."
+    override fun musicCheckFail(name: String) = "Не заиграло. Открой $name, проверь, что ты вошёл в аккаунт и есть интернет. Утром в таком случае зазвонит обычная мелодия."
+    override val musicCheckStop = "Остановить"
+    override fun lMusicOn(name: String) = "Играет музыка из $name"
+    override fun lMusicFallback(name: String) = "Музыка из $name не заиграла — звонит обычная мелодия"
 }

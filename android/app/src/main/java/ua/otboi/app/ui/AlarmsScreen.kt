@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,6 +53,7 @@ fun AlarmsScreen(
     val s by Store.settings.collectAsState()
     val reading by Store.reading.collectAsState()
     val waiting by Store.waiting.collectAsState()
+    val snoozed by Store.snoozed.collectAsState()
     val posts by Feed.posts.collectAsState()
     val weather by Store.weather.collectAsState()
     val now = rememberNow()
@@ -89,10 +91,11 @@ fun AlarmsScreen(
                 Txt(T.backupNotice(BackupApi.NAME), 12.sp, C.AmberText, lineHeight = 16.sp)
             }
 
-            if (w != null) {
-                WaitingHero(w, s, now)
-            } else {
-                NextHero(alarms, reading, s, now)
+            val sn = snoozed?.takeIf { it.at > now - 60_000L }
+            when {
+                w != null -> WaitingHero(w, s, now)
+                sn != null -> SnoozedHero(sn) { ua.otboi.app.alarm.Snooze.cancel(ctx) }
+                else -> NextHero(alarms, reading, s, now)
             }
 
             if (missing > 0) {
@@ -177,6 +180,31 @@ private fun NowHeader(now: Long) {
             Txt(Fmt.dayMonth(z), 13.sp, C.Text3, maxLines = 1)
         }
     }
+}
+
+/** Отложенный будильник: когда зазвонит, обратный отсчёт и «Выключить». */
+@Composable
+private fun SnoozedHero(sn: ua.otboi.app.data.Snoozed, onCancel: () -> Unit) {
+    val d = LocalDigits.current
+    val accent = LocalAccent.current
+    val sec by produceState(System.currentTimeMillis(), sn.at) {
+        while (true) {
+            value = System.currentTimeMillis()
+            delay(1000L - value % 1000L + 20L)
+        }
+    }
+    val left = ((sn.at - sec) / 1000L).coerceAtLeast(0L)
+    val leftText = "%d:%02d".format(left / 60, left % 60)
+    Column(
+        Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Txt(T.snoozedLabel, 13.sp, C.AmberText, FontWeight.SemiBold, letterSpacing = 3.sp)
+        ClockText(Fmt.hm(sn.at), d.heroSize, d.hero, d.heroWeight, C.Hero, accent, spacing = d.heroSpacing)
+        Txt(T.snoozedLine(sn.label, leftText), 16.sp, C.Text2, align = TextAlign.Center)
+    }
+    OutlineButton(T.snoozeOff, height = 50.dp, onClick = onCancel)
 }
 
 @Composable

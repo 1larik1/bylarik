@@ -463,6 +463,39 @@ abstract class Strings {
     abstract fun worldDay(diff: Int): String
     abstract val worldLocal: String
 
+    // 1.4.5: отложенный будильник, виды виджета, музыка из Spotify / YouTube Music
+    abstract val snoozedLabel: String
+    abstract fun snoozedLine(label: String, left: String): String
+    abstract val snoozeOff: String
+    abstract val snoozeOffShort: String
+    abstract fun nSnoozedUntil(time: String): String
+    abstract fun nSnoozedOf(label: String): String
+    abstract fun lSnoozeOff(label: String): String
+    abstract val wSnoozed: String
+    abstract fun widgetStyleHint(id: String): String?
+    abstract val musicSection: String
+    abstract val musicPickHint: String
+    abstract fun musicKind(kind: String): String
+    abstract fun musicFrom(name: String): String
+    abstract fun musicNotInstalled(name: String): String
+    abstract fun musicHowTo(app: String): String
+    abstract val musicLinkHint: String
+    abstract val musicPaste: String
+    abstract val musicLoadingTitle: String
+    abstract fun musicWrongApp(found: String, want: String): String
+    abstract fun musicBadLink(name: String): String
+    abstract fun musicNote(sec: Int): String
+    abstract val musicCheck: String
+    abstract val musicUse: String
+    abstract fun musicCheckTitle(name: String): String
+    abstract fun musicCheckOpening(name: String): String
+    abstract val musicCheckWaiting: String
+    abstract val musicCheckOk: String
+    abstract fun musicCheckFail(name: String): String
+    abstract val musicCheckStop: String
+    abstract fun lMusicOn(name: String): String
+    abstract fun lMusicFallback(name: String): String
+
     // Виджет
     abstract val wWaiting: String
     abstract val wPickPlace: String

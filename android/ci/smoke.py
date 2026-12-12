@@ -326,7 +326,7 @@ def stop_ringing(dismiss_label):
     tap(dismiss_label, exact=True, wait=3)
 
 
-def test_alarm(button, wake_label, dismiss_label, prefix, main_tab, not_today):
+def test_alarm(button, wake_label, dismiss_label, prefix, main_tab, not_today, snooze_label=None):
     """Тестовый будильник при выключенном экране: звонит, или ждёт отбоя (если сейчас тревога)."""
     p = scroll_to(button)
     if not p:
@@ -349,6 +349,9 @@ def test_alarm(button, wake_label, dismiss_label, prefix, main_tab, not_today):
     if rang:
         log("БУДИЛЬНИК ЗВОНИТ поверх блокировки")
         shot(f"{prefix}_zvonit")
+        if snooze_label and tap(snooze_label, exact=True, wait=3):
+            log(f"нажал «{snooze_label}»")
+            return
         stop_ringing(dismiss_label)
         return
     n = notif_text()
@@ -370,6 +373,9 @@ def test_alarm(button, wake_label, dismiss_label, prefix, main_tab, not_today):
                 break
         if ringing():
             shot(f"{prefix}_zvonit")
+            if snooze_label and tap(snooze_label, exact=True, wait=3):
+                log(f"нажал «{snooze_label}»")
+                return
             stop_ringing(dismiss_label)
         else:
             problems.append("кнопка «разбудить сейчас» не включила звонок")
@@ -380,6 +386,86 @@ def test_alarm(button, wake_label, dismiss_label, prefix, main_tab, not_today):
                 time.sleep(2)
     else:
         problems.append("тестовый будильник не сработал")
+
+
+def music_picker_test():
+    """Выбор мелодии → Spotify: вставляем ссылку, приложение её узнаёт и находит название.
+    Spotify на эмуляторе нет — должно быть предупреждение, что утром зазвонит обычная мелодия."""
+    p = scroll_to("Spotify")
+    if not p:
+        problems.append("музыка: нет строки «Spotify» в выборе мелодии")
+        return
+    shell(f"input tap {p[0]} {p[1]}")
+    time.sleep(2)
+    shot("04d_ru_spotify_okno")
+    if not tap("Ссылка на песню или плейлист", exact=True, wait=1):
+        problems.append("музыка: нет поля для ссылки")
+        shell("input keyevent KEYCODE_BACK")
+        return
+    shell("input text 'https://music.youtube.com/watch?v=dQw4w9WgXcQ'")
+    time.sleep(2)
+    hide_ime()
+    if not find("Это ссылка YouTube Music", exact=False):
+        problems.append("музыка: ссылку YouTube Music в окне Spotify не заметил")
+    # Стираем и вставляем ссылку Spotify.
+    tap("Ссылка на песню или плейлист", exact=True, wait=1)
+    shell("input keyevent KEYCODE_MOVE_END")
+    shell("input keyevent " + " ".join(["KEYCODE_DEL"] * 60))
+    shell("input text 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC'")
+    time.sleep(7)
+    hide_ime()
+    shot("04e_ru_spotify_ssylka")
+    log("музыка: " + " / ".join(texts()[:16]))
+    if not find("Песня", exact=True):
+        problems.append("музыка: ссылка Spotify не распознана")
+    if not find("Spotify не установлен", exact=False):
+        problems.append("музыка: нет предупреждения, что Spotify не установлен")
+    if tap("Поставить", exact=True, wait=2):
+        shot("04f_ru_spotify_vybran")
+        log("после «Поставить»: " + " / ".join(texts()[:16]))
+    else:
+        problems.append("музыка: нет кнопки «Поставить»")
+    check("музыка из Spotify")
+
+
+def snooze_test():
+    """Отложили тестовый будильник: на главном «SNOOZED», в уведомлении — до скольки, в виджете — «snoozed»;
+    «Cancel snooze» всё убирает."""
+    shell("input keyevent KEYCODE_WAKEUP")
+    shell("wm dismiss-keyguard")
+    time.sleep(2)
+    n = notif_text()
+    log("отложен, уведомление: " + n)
+    if "snoozed until" not in n.lower():
+        problems.append("отложенный: нет уведомления «Alarm snoozed until …»")
+    shell("input keyevent KEYCODE_HOME")
+    time.sleep(3)
+    shot("19w_en_vidzhet_otlozhen")
+    home = " / ".join(texts()[:30])
+    log("виджет: " + home)
+    if "snoozed" not in home and "ua.otboi.app.widget.ClockWidget" in shell("dumpsys appwidget", timeout=60).stdout:
+        problems.append("отложенный: виджет не показывает «snoozed»")
+    shell(f"am start -W -n {PKG}/.ui.MainActivity")
+    time.sleep(3)
+    open_tab("Alarms")
+    if wait_for("SNOOZED", 6):
+        shot("19s_en_otlozhen")
+        log("главный экран: " + " / ".join(texts()[:12]))
+        p = scroll_to("Cancel snooze")
+        if p:
+            shell(f"input tap {p[0]} {p[1]}")
+            time.sleep(2)
+            if find("SNOOZED", exact=True):
+                problems.append("отложенный: «Cancel snooze» не убрал карточку")
+            if "snoozed until" in notif_text().lower():
+                problems.append("отложенный: уведомление осталось после «Cancel snooze»")
+            shot("19t_en_otlozhen_vyklyuchen")
+        else:
+            problems.append("отложенный: нет кнопки «Cancel snooze»")
+    else:
+        problems.append("отложенный: на главном нет карточки «SNOOZED»")
+        log("на главном: " + " / ".join(texts()[:20]))
+    check("отложенный будильник")
 
 
 def world_test():
@@ -615,18 +701,29 @@ def widget_test():
         shot("06c_vidzhet_v_eshche")
     elif bound:
         problems.append("«Ещё» не видит добавленный виджет")
-    # Круглый виджет.
-    if tap("Круглый", exact=True, wait=3):
+    # Другие виды виджета: выбираем, смотрим на главном экране телефона.
+    for name, file in (("Круглый", "06d_vidzhet_kruglyi"), ("Крупный", "06e_vidzhet_krupnyi"),
+                       ("Строка", "06f_vidzhet_stroka"), ("Подъём", "06g_vidzhet_podyom")):
+        p = scroll_to(name)
+        if not p:
+            problems.append(f"нет вида виджета «{name}»")
+            continue
+        shell(f"input tap {p[0]} {p[1]}")
+        time.sleep(2)
+        shot(file + "_vybor")
         shell("input keyevent KEYCODE_HOME")
         time.sleep(4)
-        shot("06d_vidzhet_kruglyi")
-        log("круглый виджет: " + " / ".join(texts()[:20]))
+        shot(file)
+        log(f"виджет «{name}»: " + " / ".join(texts()[:20]))
         shell(f"am start -W -n {PKG}/.ui.MainActivity")
         time.sleep(3)
         open_more("Ещё", "Виджет")
-        tap("Прямоугольный", exact=True, wait=2)
+    p = scroll_to("Классика")
+    if p:
+        shell(f"input tap {p[0]} {p[1]}")
+        time.sleep(2)
     else:
-        problems.append("нет выбора «Круглый» для виджета")
+        problems.append("нет вида виджета «Классика»")
     check("виджет")
 
 
@@ -719,6 +816,14 @@ def check_mode():
                 shot("04b_ru_marimba")
             else:
                 problems.append("нет встроенной мелодии «Маримба»")
+            music_picker_test()
+            # Возвращаем «Маримбу», чтобы будильник сохранился с ней.
+            for _ in range(4):
+                if find("Маримба", exact=True):
+                    break
+                shell(f"input swipe {W // 2} {int(H * 0.35)} {W // 2} {int(H * 0.75)} 350")
+                time.sleep(1.5)
+            tap("Маримба", exact=True, wait=2)
             tap("Готово", exact=True, wait=2)
         else:
             problems.append("не открылось окно выбора мелодии")
@@ -934,8 +1039,10 @@ def check_mode():
                 shell(f"input tap {p[0]} {p[1]}")
                 time.sleep(2)
     open_more("More", "Test", back="Back")
-    test_alarm("Test alarm in one minute", "Wake me now", "Dismiss", "19_en", "Alarms", "Don't wake me today")
+    test_alarm("Test alarm in one minute", "Wake me now", "Dismiss", "19_en", "Alarms", "Don't wake me today",
+               snooze_label="Snooze 5 min")
     check("английский")
+    snooze_test()
     shot("20_konets")
 
 

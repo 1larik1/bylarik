@@ -482,8 +482,14 @@ object En : Strings() {
     override val off = "off"
     override fun alertSummary(delay: String, hours: Int) = "ring $delay · wait up to $hours h"
     override fun logCount(n: Int) = if (n == 0) "empty" else "$n entries"
-    override val widgetShapeLabel = "Shape"
-    override fun shapeName(id: String) = if (id == "round") "Round" else "Rectangle"
+    override val widgetShapeLabel = "Style"
+    override fun shapeName(id: String) = when (id) {
+        "round" -> "Round"
+        "big" -> "Big"
+        "line" -> "Line"
+        "alarm" -> "Wake-up"
+        else -> "Classic"
+    }
     override val widgetRoundHint = "The round one looks best square: long-press the widget and resize it to 2×2 or 3×3."
     override fun dismissName(id: String) = when (id) {
         "slide" -> "iPhone-style"
@@ -595,4 +601,53 @@ object En : Strings() {
         else -> "Today"
     }
     override val worldLocal = "HERE"
+
+    override val snoozedLabel = "SNOOZED"
+    override fun snoozedLine(label: String, left: String) = "Alarm $label · rings in $left"
+    override val snoozeOff = "Cancel snooze"
+    override val snoozeOffShort = "Dismiss"
+    override fun nSnoozedUntil(time: String) = "Alarm snoozed until $time"
+    override fun nSnoozedOf(label: String) = "Alarm $label"
+    override fun lSnoozeOff(label: String) = "$label: snooze cancelled"
+    override val wSnoozed = "snoozed"
+    override fun widgetStyleHint(id: String): String? = when (id) {
+        "round" -> widgetRoundHint
+        "big" -> "No background: big digits right on your wallpaper. Looks best on a dark wallpaper."
+        "line" -> "One line: long-press the widget and shrink it to 4×1."
+        "alarm" -> "Shows big when you'll wake up, including a snoozed alarm or waiting for the all-clear."
+        else -> null
+    }
+    override val musicSection = "MUSIC"
+    override val musicPickHint = "A song or playlist link"
+    override fun musicKind(kind: String) = when (kind) {
+        "track", "watch" -> "Song"
+        "album" -> "Album"
+        "playlist" -> "Playlist"
+        "artist" -> "Artist"
+        "episode", "show" -> "Podcast"
+        else -> "Link"
+    }
+    override fun musicFrom(name: String) = "Music from $name"
+    override fun musicNotInstalled(name: String) = "$name isn't installed on this phone, so the regular melody will play."
+    override fun musicHowTo(app: String) = if (app == "spotify") {
+        "In Spotify, open a song, album or playlist → ⋯ → Share → Copy link. Then paste it here."
+    } else {
+        "In YouTube Music, open a song or playlist → ⋮ → Share → Copy. Then paste it here."
+    }
+    override val musicLinkHint = "Song or playlist link"
+    override val musicPaste = "Paste"
+    override val musicLoadingTitle = "Getting the title…"
+    override fun musicWrongApp(found: String, want: String) = "That's a $found link, but $want is selected."
+    override fun musicBadLink(name: String) = "I don't see a $name link here."
+    override fun musicNote(sec: Int) = "The song plays in that app at media volume (it gets louder while the alarm rings). You need internet and to be signed in. If it doesn't start within $sec seconds, the regular melody rings."
+    override val musicCheck = "Test it"
+    override val musicUse = "Use it"
+    override fun musicCheckTitle(name: String) = "Testing $name"
+    override fun musicCheckOpening(name: String) = "Opening $name…"
+    override val musicCheckWaiting = "Waiting for it to play…"
+    override val musicCheckOk = "It's playing! The morning alarm will work the same way."
+    override fun musicCheckFail(name: String) = "It didn't play. Open $name and check that you're signed in and online. If this happens in the morning, the regular melody rings."
+    override val musicCheckStop = "Stop"
+    override fun lMusicOn(name: String) = "Music from $name is playing"
+    override fun lMusicFallback(name: String) = "Music from $name didn't start — the regular melody is ringing"
 }

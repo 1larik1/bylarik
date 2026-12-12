@@ -378,14 +378,20 @@ private fun WidgetPage() {
     val tick = rememberResumeTick()
     Txt(T.widgetHint, 13.sp, C.Text2, lineHeight = 18.sp)
     Txt(T.widgetShapeLabel, 14.sp, C.Text2)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        listOf("rect", "round").forEach { shape ->
-            WidgetShapeCard(shape, s.widgetShape == shape, Modifier.weight(1f)) {
-                Store.updateSettings { it.copy(widgetShape = shape) }
+    val current = Widgets.styleOf(s.widgetShape)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Widgets.styles.chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { shape ->
+                    WidgetShapeCard(shape, current == shape, Modifier.weight(1f)) {
+                        Store.updateSettings { it.copy(widgetShape = shape) }
+                    }
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
-    if (s.widgetShape == "round") Txt(T.widgetRoundHint, 12.sp, C.Text3, lineHeight = 16.sp)
+    T.widgetStyleHint(current)?.let { Txt(it, 12.sp, C.Text3, lineHeight = 16.sp) }
     val hasWidget = remember(tick) { Widgets.hasAny(ctx) }
     val canPin = remember { Widgets.canPin(ctx) }
     when {
@@ -417,7 +423,59 @@ private fun WidgetShapeCard(shape: String, selected: Boolean, modifier: Modifier
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) {
-            if (shape == "round") {
+            if (shape == "big") {
+                // Без фона: цифры прямо на «обоях».
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(84.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(C.PurpleDeep, C.Surface2))),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        ClockText("07:30", 34f * d.smallScale, d.small, d.smallWeight, C.Text, C.Text)
+                        Box(Modifier.size(56.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(C.Text2))
+                    }
+                }
+            } else if (shape == "line") {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(40.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(C.Sheet)
+                        .border(1.dp, C.Stroke, RoundedCornerShape(14.dp))
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ClockText("07:30", 18f * d.smallScale, d.small, d.smallWeight, C.Hero, accent)
+                        Spacer(Modifier.width(6.dp))
+                        Box(Modifier.size(18.dp, 8.dp).clip(RoundedCornerShape(4.dp)).background(C.MintBg))
+                        Spacer(Modifier.weight(1f))
+                        Box(Modifier.size(22.dp, 5.dp).clip(RoundedCornerShape(3.dp)).background(C.Muted))
+                    }
+                }
+            } else if (shape == "alarm") {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(76.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(C.Sheet)
+                        .border(1.dp, C.Stroke, RoundedCornerShape(16.dp))
+                        .padding(10.dp),
+                ) {
+                    Row(Modifier.align(Alignment.TopStart), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Ic.bell, null, tint = accent, modifier = Modifier.size(11.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Box(Modifier.size(30.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(C.Muted))
+                    }
+                    ClockText("07:30", 24f * d.smallScale, d.small, d.smallWeight, C.Hero, accent, modifier = Modifier.align(Alignment.CenterStart))
+                    Box(Modifier.align(Alignment.BottomStart).size(44.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(C.Muted))
+                }
+            } else if (shape == "round") {
                 Box(
                     Modifier.size(92.dp).clip(CircleShape).background(C.Sheet).border(2.dp, accent, CircleShape),
                     contentAlignment = Alignment.Center,

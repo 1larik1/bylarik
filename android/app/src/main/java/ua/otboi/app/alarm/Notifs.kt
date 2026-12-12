@@ -17,7 +17,14 @@ import ua.otboi.app.i18n.T
 import ua.otboi.app.ui.MainActivity
 import ua.otboi.app.ui.RingActivity
 
-data class RingInfo(val label: String, val reason: String, val startedAt: Long, val alarmId: Long = 0L)
+data class RingInfo(
+    val label: String,
+    val reason: String,
+    val startedAt: Long,
+    val alarmId: Long = 0L,
+    /** Звук «music:…» — экран будильника откроет эту музыку. */
+    val music: String = "",
+)
 
 /** Что сейчас звонит — экран будильника следит за этим. */
 object RingState {

@@ -22,7 +22,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
+import android.content.ClipboardManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import ua.otboi.app.alarm.ExternalMusic
 import ua.otboi.app.alarm.Preview
+import ua.otboi.app.data.Music
+import ua.otboi.app.net.Http
 import ua.otboi.app.data.Sound
 import ua.otboi.app.i18n.T
 
@@ -37,9 +43,12 @@ fun SoundPicker(
     onPhone: () -> Unit,
     onFile: () -> Unit,
     onClose: () -> Unit,
+    /** Показывать раздел «Музыка» (Spotify / YouTube Music) — только для будильников. */
+    allowMusic: Boolean = false,
 ) {
     val ctx = LocalContext.current
     var playing by remember { mutableStateOf<String?>(null) }
+    var musicApp by remember { mutableStateOf<String?>(null) }
     DisposableEffect(Unit) { onDispose { Preview.stop() } }
     LaunchedEffect(playing) {
         if (playing != null) {
@@ -87,9 +96,29 @@ fun SoundPicker(
                             if (playing != uri) toggle(uri)
                         }
                     }
+                    if (allowMusic) {
+                        Spacer(Modifier.height(4.dp))
+                        SectionLabel(T.musicSection, Modifier.padding(start = 4.dp))
+                        val cur = current.music
+                        listOf(Music.SPOTIFY, Music.YTM).forEach { app ->
+                            val sel = cur?.app == app
+                            PickRow(
+                                title = Music.appName(app),
+                                subtitle = if (sel) current.displayName.takeIf { it != Music.appName(app) } ?: T.musicKind(cur!!.kind) else T.musicPickHint,
+                                icon = Ic.music,
+                                selected = sel,
+                                playing = false,
+                                onPlay = null,
+                            ) {
+                                Preview.stop()
+                                playing = null
+                                musicApp = app
+                            }
+                        }
+                    }
                     Spacer(Modifier.height(4.dp))
                     SectionLabel(T.soundOther, Modifier.padding(start = 4.dp))
-                    val phone = !current.vibrationOnly && !current.file && current.builtin == null
+                    val phone = !current.vibrationOnly && !current.file && current.builtin == null && current.music == null
                     PickRow(
                         title = T.soundFromPhone,
                         subtitle = if (phone) current.displayName else null,
@@ -130,6 +159,112 @@ fun SoundPicker(
                 PrimaryButton(T.done, height = 50.dp) {
                     Preview.stop()
                     onClose()
+                }
+            }
+        }
+    }
+    musicApp?.let { app ->
+        MusicLinkDialog(
+            app = app,
+            current = current.music?.takeIf { it.app == app },
+            currentName = current.name,
+            onSave = { link, title ->
+                onPick(current.copy(uri = link.soundUri, name = title, file = false))
+                musicApp = null
+            },
+            onClose = { musicApp = null },
+        )
+    }
+}
+
+/** Окно «Музыка из Spotify / YouTube Music»: вставить ссылку, увидеть название, проверить. */
+@Composable
+private fun MusicLinkDialog(
+    app: String,
+    current: Music.Link?,
+    currentName: String,
+    onSave: (Music.Link, String) -> Unit,
+    onClose: () -> Unit,
+) {
+    val ctx = LocalContext.current
+    val accent = LocalAccent.current
+    val name = Music.appName(app)
+    var text by remember { mutableStateOf(current?.url ?: "") }
+    val parsed = remember(text) { Music.parse(text) }
+    val link = parsed?.takeIf { it.app == app }
+    var title by remember { mutableStateOf(if (current != null) currentName else "") }
+    var loading by remember { mutableStateOf(false) }
+    val installed = remember { ExternalMusic.installed(ctx, if (app == Music.SPOTIFY) Music.SPOTIFY_PKG else Music.YTM_PKG) }
+    LaunchedEffect(link?.url) {
+        if (link == null) return@LaunchedEffect
+        if (current != null && link.url == current.url && title.isNotBlank()) return@LaunchedEffect
+        title = ""
+        loading = true
+        title = withContext(Dispatchers.IO) {
+            runCatching { Http.get(link.oembed, "bylarik/1.0", "application/json") }
+                .getOrNull()?.takeIf { it.code in 200..299 }?.let { Music.titleFrom(app, it.body) } ?: ""
+        }
+        loading = false
+    }
+    val maxH = (LocalConfiguration.current.screenHeightDp * 0.9f).dp
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+            CardBox(
+                modifier = Modifier.heightIn(max = maxH),
+                background = C.Sheet,
+                border = C.Stroke,
+                radius = 28.dp,
+                padding = PaddingValues(start = 18.dp, end = 18.dp, top = 20.dp, bottom = 14.dp),
+            ) {
+                Column(
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Txt(T.musicFrom(name), 20.sp, C.Text, FontWeight.SemiBold)
+                    if (!installed) Txt(T.musicNotInstalled(name), 14.sp, C.AmberText, lineHeight = 19.sp)
+                    Txt(T.musicHowTo(app), 14.sp, C.Text2, lineHeight = 20.sp)
+                    InputField(text, { text = it }, T.musicLinkHint, Modifier.fillMaxWidth())
+                    OutlineButton(T.musicPaste, height = 44.dp) {
+                        val cm = ctx.getSystemService(ClipboardManager::class.java)
+                        val clip = runCatching { cm?.primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString() }.getOrNull()
+                        if (!clip.isNullOrBlank()) text = clip
+                    }
+                    when {
+                        text.isBlank() -> {}
+                        link != null -> Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Ic.check, null, tint = C.Mint, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Txt(T.musicKind(link.kind), 14.sp, C.MintText, FontWeight.SemiBold)
+                                val sub = when {
+                                    title.isNotBlank() -> title
+                                    loading -> T.musicLoadingTitle
+                                    else -> null
+                                }
+                                if (sub != null) Txt(sub, 14.sp, C.Text, maxLines = 2)
+                            }
+                        }
+                        parsed != null -> Txt(T.musicWrongApp(Music.appName(parsed.app), name), 14.sp, C.AmberText, lineHeight = 19.sp)
+                        else -> Txt(T.musicBadLink(name), 14.sp, C.AmberText, lineHeight = 19.sp)
+                    }
+                    CardBox(background = C.Surface, border = C.StrokeDim) {
+                        Row(verticalAlignment = Alignment.Top) {
+                            Icon(Ic.warn, null, tint = accent, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Txt(T.musicNote(Music.WAIT_SEC), 13.sp, C.Text2, lineHeight = 18.sp, modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                if (link != null && installed) {
+                    OutlineButton(T.musicCheck, height = 46.dp) { RingActivity.previewMusic(ctx, link.soundUri) }
+                    Spacer(Modifier.height(8.dp))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlineButton(T.cancel, Modifier.weight(1f), height = 50.dp) { onClose() }
+                    PrimaryButton(T.musicUse, Modifier.weight(1f), height = 50.dp, enabled = link != null) {
+                        if (link != null) onSave(link, title)
+                    }
                 }
             }
         }

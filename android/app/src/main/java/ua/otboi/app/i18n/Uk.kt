@@ -426,8 +426,14 @@ object Uk : Strings() {
     override val off = "вимкнена"
     override fun alertSummary(delay: String, hours: Int) = "дзвонити $delay · чекати до $hours год"
     override fun logCount(n: Int) = if (n == 0) "порожньо" else "записів: $n"
-    override val widgetShapeLabel = "Форма"
-    override fun shapeName(id: String) = if (id == "round") "Круглий" else "Прямокутний"
+    override val widgetShapeLabel = "Вигляд"
+    override fun shapeName(id: String) = when (id) {
+        "round" -> "Круглий"
+        "big" -> "Великий"
+        "line" -> "Рядок"
+        "alarm" -> "Підйом"
+        else -> "Класика"
+    }
     override val widgetRoundHint = "Круглий найкраще виглядає квадратним: затисни віджет і розтягни до 2×2 або 3×3."
     override fun dismissName(id: String) = when (id) {
         "slide" -> "Як на iPhone"
@@ -539,4 +545,53 @@ object Uk : Strings() {
         else -> "Сьогодні"
     }
     override val worldLocal = "ТУТ"
+
+    override val snoozedLabel = "ВІДКЛАДЕНО"
+    override fun snoozedLine(label: String, left: String) = "Будильник $label · задзвонить через $left"
+    override val snoozeOff = "Вимкнути відкладений"
+    override val snoozeOffShort = "Вимкнути"
+    override fun nSnoozedUntil(time: String) = "Будильник відкладено до $time"
+    override fun nSnoozedOf(label: String) = "Будильник $label"
+    override fun lSnoozeOff(label: String) = "$label: відкладений будильник вимкнено"
+    override val wSnoozed = "відкладено"
+    override fun widgetStyleHint(id: String): String? = when (id) {
+        "round" -> widgetRoundHint
+        "big" -> "Без фону: великі цифри просто на шпалерах. Найкраще виглядає на темних шпалерах."
+        "line" -> "Один рядок: затисни віджет і зменш по висоті до 4×1."
+        "alarm" -> "Великим — коли розбудить. Видно і відкладений будильник, і очікування відбою."
+        else -> null
+    }
+    override val musicSection = "МУЗИКА"
+    override val musicPickHint = "Пісня або плейлист за посиланням"
+    override fun musicKind(kind: String) = when (kind) {
+        "track", "watch" -> "Пісня"
+        "album" -> "Альбом"
+        "playlist" -> "Плейлист"
+        "artist" -> "Виконавець"
+        "episode", "show" -> "Подкаст"
+        else -> "Посилання"
+    }
+    override fun musicFrom(name: String) = "Музика з $name"
+    override fun musicNotInstalled(name: String) = "$name не встановлено на цьому телефоні — гратиме звичайна мелодія."
+    override fun musicHowTo(app: String) = if (app == "spotify") {
+        "У Spotify відкрий пісню, альбом або плейлист → ⋯ → «Поділитися» → «Копіювати посилання». Потім встав його сюди."
+    } else {
+        "У YouTube Music відкрий пісню або плейлист → ⋮ → «Поділитися» → «Копіювати». Потім встав сюди."
+    }
+    override val musicLinkHint = "Посилання на пісню або плейлист"
+    override val musicPaste = "Вставити з буфера"
+    override val musicLoadingTitle = "Дізнаюся назву…"
+    override fun musicWrongApp(found: String, want: String) = "Це посилання $found, а вибрано $want."
+    override fun musicBadLink(name: String) = "Не бачу тут посилання $name."
+    override fun musicNote(sec: Int) = "Пісня грає в самому застосунку, на гучності мультимедіа (на час будильника вона стане гучнішою). Потрібні інтернет і вхід в акаунт. Не заграє за $sec секунд — задзвонить звичайна мелодія."
+    override val musicCheck = "Перевірити"
+    override val musicUse = "Поставити"
+    override fun musicCheckTitle(name: String) = "Перевірка: $name"
+    override fun musicCheckOpening(name: String) = "Відкриваю $name…"
+    override val musicCheckWaiting = "Чекаю, коли заграє…"
+    override val musicCheckOk = "Грає! Так само буде і вранці."
+    override fun musicCheckFail(name: String) = "Не заграло. Відкрий $name, перевір, що ти увійшов в акаунт і є інтернет. Вранці в такому разі задзвонить звичайна мелодія."
+    override val musicCheckStop = "Зупинити"
+    override fun lMusicOn(name: String) = "Грає музика з $name"
+    override fun lMusicFallback(name: String) = "Музика з $name не заграла — дзвонить звичайна мелодія"
 }

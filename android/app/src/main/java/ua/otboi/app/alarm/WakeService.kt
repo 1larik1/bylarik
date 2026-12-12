@@ -87,6 +87,8 @@ class WakeService : Service() {
     private var job: Job? = null
     private var autoStop: Job? = null
     private var ringer: Ringer? = null
+    private var musicJob: Job? = null
+    private var musicOn = false
     private var voice: Voice? = null
     private var voiceJob: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
@@ -330,11 +332,21 @@ class WakeService : Service() {
         Scheduler.cancelDeadline(this)
         mode = Mode.RINGING
         Store.addLog(T.lRing(label, reason))
-        val info = RingInfo(label, reason, System.currentTimeMillis(), alarmId)
+        val sound = soundFor(alarmId)
+        // Музыка из Spotify / YouTube Music: откроет экран будильника; если приложения нет — запасная мелодия.
+        val link = sound.music?.takeIf { ExternalMusic.installed(this, it.pkg) }
+        val info = RingInfo(label, reason, System.currentTimeMillis(), alarmId, music = if (link != null) sound.uri else "")
         RingState.current.value = info
         goForeground(ID_RING, Notifs.ringing(this, info, Store.settings.value.snoozeMin))
         ringer?.stop()
-        ringer = Ringer(this, soundFor(alarmId)).also { it.start(scope) }
+        musicJob?.cancel()
+        if (link != null) {
+            musicOn = true
+            ringer = if (sound.vibrate) Ringer(this, Sound(uri = Sound.NONE, vibrate = true)).also { it.start(scope) } else null
+            musicJob = scope.launch { watchMusic(info, sound, link) }
+        } else {
+            ringer = Ringer(this, sound).also { it.start(scope) }
+        }
         // Погода для экрана будильника (если старше часа).
         ua.otboi.app.OtboiApp.scope.launch { ua.otboi.app.data.WeatherRepo.refresh(60 * 60_000L) }
         startVoice(info)
@@ -350,6 +362,50 @@ class WakeService : Service() {
                 Store.addLog(T.lAutoStop(label))
                 Notifs.info(this@WakeService, T.nTimeoutTitle(label), T.nTimeoutText)
                 finish()
+            }
+        }
+    }
+
+    /**
+     * Следим за музыкой из другого приложения: через 6 с без звука жмём «play»; не заиграла за 20 с
+     * или замолчала на 10 с — включаем запасную мелодию; заиграла позже — мелодию убираем.
+     */
+    private suspend fun watchMusic(info: RingInfo, sound: Sound, link: ua.otboi.app.data.Music.Link) {
+        val target = ExternalMusic.target(this)
+        ExternalMusic.raiseVolume(this, if (sound.gradual) 0.3f else target)
+        var waited = 0
+        var heardAt = -1
+        var silent = 0
+        var pressed = false
+        var fallback = false
+        while (mode == Mode.RINGING && RingState.current.value?.startedAt == info.startedAt) {
+            delay(1_000L)
+            waited++
+            val on = ExternalMusic.playing(this)
+            if (on) {
+                if (heardAt < 0) {
+                    heardAt = waited
+                    Store.addLog(T.lMusicOn(ua.otboi.app.data.Music.appName(link.app)))
+                }
+                silent = 0
+                if (sound.gradual) ExternalMusic.raiseVolume(this, 0.3f + (target - 0.3f) * ((waited - heardAt) / 30f).coerceAtMost(1f))
+            } else {
+                silent++
+            }
+            if (heardAt < 0 && !pressed && waited >= 6 && ExternalMusic.launchedFor == info.startedAt) {
+                pressed = true
+                ExternalMusic.pressPlay(this)
+            }
+            if (!fallback && ((heardAt < 0 && waited >= ua.otboi.app.data.Music.WAIT_SEC) || (heardAt >= 0 && silent >= 10))) {
+                fallback = true
+                Store.addLog(T.lMusicFallback(ua.otboi.app.data.Music.appName(link.app)))
+                ringer?.stop()
+                ringer = Ringer(this, sound.copy(uri = Sound.BUILTIN + ua.otboi.app.data.Music.FALLBACK_MELODY)).also { it.start(scope) }
+            } else if (fallback && on) {
+                // Музыка всё-таки заиграла — запасную мелодию выключаем.
+                fallback = false
+                ringer?.stop()
+                ringer = if (sound.vibrate) Ringer(this, Sound(uri = Sound.NONE, vibrate = true)).also { it.start(scope) } else null
             }
         }
     }
@@ -404,9 +460,8 @@ class WakeService : Service() {
             val min = Store.settings.value.snoozeMin
             val at = System.currentTimeMillis() + min * 60_000L
             val label = info?.label ?: Fmt.hm(System.currentTimeMillis())
-            Scheduler.scheduleSnooze(this, at, label, info?.alarmId ?: Scheduler.TEST_ID)
             Store.addLog(T.lSnoozed(label, Fmt.hm(at)))
-            Notifs.info(this, T.nSnoozedTitle, T.nSnoozedText(Fmt.hm(at)))
+            Snooze.start(this, at, label, info?.alarmId ?: Scheduler.TEST_ID)
         }
         finish()
     }
@@ -442,6 +497,12 @@ class WakeService : Service() {
         stopVoice()
         ringer?.stop()
         ringer = null
+        musicJob?.cancel()
+        musicJob = null
+        if (musicOn) {
+            musicOn = false
+            ExternalMusic.stop(this)
+        }
         RingState.current.value = null
         mode = Mode.IDLE
         releaseWake()

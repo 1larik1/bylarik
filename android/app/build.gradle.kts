@@ -12,8 +12,8 @@ android {
         applicationId = "ua.otboi.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 16
-        versionName = "1.4.4"
+        versionCode = 17
+        versionName = "1.4.5"
         // Для проверки окна «Вышла версия …» на эмуляторе CI собирает копию с номером сборки 1.
         (project.findProperty("versionCodeOverride") as String?)?.toIntOrNull()?.let { versionCode = it }
         // Откуда приложение берёт обновления: репозиторий, в котором его собрали (GitHub Actions

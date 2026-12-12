@@ -30,6 +30,8 @@ If there's an alert in your area when your alarm is due, bylarik doesn't wake yo
 - **Set the time your way:** wheels, or type the hours and minutes on the keyboard.
 - **Voice when it rings** (optional): the time, the weather and what to wear, the alert status, and the alarm's reminder, read out by the phone's own text-to-speech. Works offline.
 - **Wake-up check** (optional): a few minutes after you stop the alarm, the phone asks "Are you up?". No answer, and the alarm rings again (up to 3 times).
+- **Snooze you can see:** the snoozed time is on the main screen, in a notification and in the widget, and you can cancel it.
+- **Music from Spotify or YouTube Music** as the alarm sound, with the regular melody as a backup if the music doesn't start.
 - **Clock tab:** a timer that rings even with the app closed, a stopwatch with laps, and a world clock with 65 cities.
 - **Five ways to stop the alarm:** buttons, iPhone-style (big Snooze, slide to stop), hold, solve a sum, or shake the phone. Try each one without sound.
 - **Weather and what to wear.** The forecast for your oblast's main city and a short clothing tip, both on the main screen and on the ringing screen.

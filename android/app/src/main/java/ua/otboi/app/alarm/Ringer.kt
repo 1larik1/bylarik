@@ -46,7 +46,10 @@ object Melodies {
 /** Мелодии по порядку: выбранная → будильник телефона → звонок → уведомление. */
 private fun candidates(ctx: Context, uri: String): List<Uri> {
     val out = ArrayList<Uri>()
-    if (uri.startsWith(Sound.BUILTIN)) {
+    if (ua.otboi.app.data.Music.isMusic(uri)) {
+        // Музыка играет в другом приложении; здесь — запасная мелодия.
+        Melodies.uri(ctx, ua.otboi.app.data.Music.FALLBACK_MELODY)?.let { out += it }
+    } else if (uri.startsWith(Sound.BUILTIN)) {
         Melodies.uri(ctx, uri.removePrefix(Sound.BUILTIN))?.let { out += it }
     } else if (uri.isNotBlank() && uri != Sound.NONE) {
         runCatching { out += Uri.parse(uri) }

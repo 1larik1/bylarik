@@ -22,6 +22,9 @@ object Store {
     private val _waiting = MutableStateFlow<Waiting?>(null)
     val waiting: StateFlow<Waiting?> = _waiting.asStateFlow()
 
+    private val _snoozed = MutableStateFlow<Snoozed?>(null)
+    val snoozed: StateFlow<Snoozed?> = _snoozed.asStateFlow()
+
     private val _reading = MutableStateFlow<Reading?>(null)
     val reading: StateFlow<Reading?> = _reading.asStateFlow()
 
@@ -38,6 +41,7 @@ object Store {
         _settings.value = runCatching { parseSettings(prefs.getString("settings", null)) }.getOrDefault(AppSettings())
         _waiting.value = runCatching { parseWaiting(prefs.getString("waiting", null)) }.getOrNull()
         _reading.value = runCatching { parseReading(prefs.getString("reading", null)) }.getOrNull()
+        _snoozed.value = runCatching { parseSnoozed(prefs.getString("snoozed", null)) }.getOrNull()
         _log.value = runCatching { parseLog(prefs.getString("log", null)) }.getOrDefault(emptyList())
         _weather.value = runCatching { parseWeather(prefs.getString("weather", null)) }.getOrNull()
         if (prefs.contains("alarms")) {
@@ -79,6 +83,17 @@ object Store {
         _waiting.value = w
         val e = prefs.edit()
         if (w == null) e.remove("waiting") else e.putString("waiting", waitingJson(w))
+        e.apply()
+    }
+
+    // MARK: отложенный будильник
+
+    @Synchronized
+    fun setSnoozed(s: Snoozed?) {
+        _snoozed.value = s
+        if (!::prefs.isInitialized) return
+        val e = prefs.edit()
+        if (s == null) e.remove("snoozed") else e.putString("snoozed", snoozedJson(s))
         e.apply()
     }
 
@@ -237,6 +252,18 @@ object Store {
             worldCities = o.optJSONArray("world")?.let { a -> List(a.length()) { a.optString(it) }.filter { it.isNotBlank() } }
                 ?: d.worldCities,
         )
+    }
+
+    private fun snoozedJson(s: Snoozed): String = JSONObject()
+        .put("at", s.at).put("label", s.label).put("alarmId", s.alarmId)
+        .toString()
+
+    private fun parseSnoozed(text: String?): Snoozed? {
+        if (text.isNullOrBlank()) return null
+        val o = JSONObject(text)
+        val at = o.optLong("at")
+        if (at <= 0L) return null
+        return Snoozed(at, o.optString("label"), o.optLong("alarmId"))
     }
 
     private fun waitingJson(w: Waiting): String = JSONObject()

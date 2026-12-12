@@ -67,6 +67,14 @@ class RingActivity : ComponentActivity() {
         const val EXTRA_TIMER = "timer"
         const val EXTRA_CHECK = "check"
         const val EXTRA_CHECK_PREVIEW = "checkPreview"
+        const val EXTRA_MUSIC_PREVIEW = "musicPreview"
+        /** «Вернуть экран наверх» после того, как открыли музыку: пересоздавать экран не нужно. */
+        const val EXTRA_BACK = "back"
+
+        /** Проверка музыки из окна выбора звука: открыть, нажать «play», показать, заиграла ли. */
+        fun previewMusic(ctx: Context, soundUri: String) {
+            ctx.startActivity(Intent(ctx, RingActivity::class.java).putExtra(EXTRA_MUSIC_PREVIEW, soundUri))
+        }
 
         fun previewCheck(ctx: Context) {
             ctx.startActivity(Intent(ctx, RingActivity::class.java).putExtra(EXTRA_CHECK_PREVIEW, true))
@@ -80,15 +88,34 @@ class RingActivity : ComponentActivity() {
     /** Пока открыта проба, мог зазвонить настоящий будильник — показываем его. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_BACK, false)) return
         setIntent(intent)
         recreate()
+    }
+
+    /** Открыть музыку и через пару секунд вернуть этот экран поверх неё. */
+    private suspend fun openMusic(link: ua.otboi.app.data.Music.Link, stillNeeded: () -> Boolean): Boolean {
+        if (!ua.otboi.app.alarm.ExternalMusic.launch(this, link)) return false
+        kotlinx.coroutines.delay(1_800L)
+        if (stillNeeded()) {
+            try {
+                startActivity(
+                    Intent(this, RingActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                        .putExtra(EXTRA_BACK, true)
+                )
+            } catch (_: Exception) {
+            }
+        }
+        return true
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val previewStyle = intent?.getStringExtra(EXTRA_PREVIEW)
         val checkPreview = intent?.getBooleanExtra(EXTRA_CHECK_PREVIEW, false) == true
-        if (previewStyle == null && !checkPreview) {
+        val musicPreview = intent?.getStringExtra(EXTRA_MUSIC_PREVIEW)
+        if (previewStyle == null && !checkPreview && musicPreview == null) {
             if (Build.VERSION.SDK_INT >= 27) {
                 setShowWhenLocked(true)
                 setTurnScreenOn(true)
@@ -143,6 +170,8 @@ class RingActivity : ComponentActivity() {
                             },
                         )
                     }
+                } else if (musicPreview != null) {
+                    MusicCheckScreen(musicPreview, open = { link, needed -> openMusic(link, needed) }, onClose = { finish() })
                 } else if (previewStyle != null) {
                     val now = System.currentTimeMillis()
                     RingScreen(
@@ -156,6 +185,14 @@ class RingActivity : ComponentActivity() {
                     val info by RingState.current.collectAsState()
                     LaunchedEffect(info) {
                         if (info == null) finish()
+                    }
+                    // Звук — музыка из Spotify / YouTube Music: открываем её один раз за звонок.
+                    LaunchedEffect(info?.startedAt) {
+                        val i = info ?: return@LaunchedEffect
+                        val link = ua.otboi.app.data.Music.fromSound(i.music) ?: return@LaunchedEffect
+                        if (ua.otboi.app.alarm.ExternalMusic.launchedFor == i.startedAt) return@LaunchedEffect
+                        ua.otboi.app.alarm.ExternalMusic.launchedFor = i.startedAt
+                        openMusic(link) { RingState.current.value?.startedAt == i.startedAt }
                     }
                     info?.let { i ->
                         RingScreen(
@@ -616,5 +653,84 @@ private fun ShakeToStop(onDone: () -> Unit) {
         }
         Spacer(Modifier.height(10.dp))
         Txt(T.shakeTitle, 16.sp, C.Text2, FontWeight.SemiBold, align = TextAlign.Center)
+    }
+}
+
+/**
+ * Проверка музыки: открываем песню в Spotify / YouTube Music, возвращаемся сюда и смотрим,
+ * заиграла ли. Так же будет и утром — только там вместо этого экрана будильник.
+ */
+@Composable
+private fun MusicCheckScreen(
+    soundUri: String,
+    open: suspend (ua.otboi.app.data.Music.Link, () -> Boolean) -> Boolean,
+    onClose: () -> Unit,
+) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val accent = LocalAccent.current
+    val link = remember { ua.otboi.app.data.Music.fromSound(soundUri) }
+    val name = link?.let { ua.otboi.app.data.Music.appName(it.app) } ?: ""
+    // 0 — открываем, 1 — ждём звук, 2 — играет, 3 — не заиграло, 4 — нет приложения
+    var stage by remember { mutableIntStateOf(0) }
+    var alive by remember { mutableStateOf(true) }
+    var stopped by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) {
+        onDispose {
+            alive = false
+            // Экран закрыли не кнопкой (например, зазвонил настоящий будильник) — музыку тоже убираем.
+            if (!stopped) ua.otboi.app.alarm.ExternalMusic.stop(ctx)
+        }
+    }
+    LaunchedEffect(Unit) {
+        if (link == null || !ua.otboi.app.alarm.ExternalMusic.installed(ctx, link.pkg)) {
+            stage = 4
+            return@LaunchedEffect
+        }
+        ua.otboi.app.alarm.ExternalMusic.raiseVolume(ctx, 0.5f)
+        if (!open(link) { alive }) {
+            stage = 3
+            return@LaunchedEffect
+        }
+        stage = 1
+        var pressed = false
+        for (sec in 1..ua.otboi.app.data.Music.WAIT_SEC) {
+            kotlinx.coroutines.delay(1_000L)
+            if (ua.otboi.app.alarm.ExternalMusic.playing(ctx)) {
+                stage = 2
+                Store.addLog(T.lMusicOn(name))
+                return@LaunchedEffect
+            }
+            if (sec == 6 && !pressed) {
+                pressed = true
+                ua.otboi.app.alarm.ExternalMusic.pressPlay(ctx)
+            }
+        }
+        stage = 3
+    }
+    fun stopAndClose() {
+        stopped = true
+        ua.otboi.app.alarm.ExternalMusic.stop(ctx)
+        onClose()
+    }
+    androidx.activity.compose.BackHandler { stopAndClose() }
+    Column(
+        Modifier.fillMaxSize().background(C.Bg).systemBarsPadding().padding(28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(Ic.music, null, tint = accent, modifier = Modifier.size(48.dp))
+        Spacer(Modifier.height(16.dp))
+        Txt(T.musicCheckTitle(name), 24.sp, C.Text, FontWeight.SemiBold, align = TextAlign.Center)
+        Spacer(Modifier.height(12.dp))
+        val (text, color) = when (stage) {
+            0 -> T.musicCheckOpening(name) to C.Text2
+            1 -> T.musicCheckWaiting to C.Text2
+            2 -> T.musicCheckOk to C.MintText
+            4 -> T.musicNotInstalled(name) to C.AmberText
+            else -> T.musicCheckFail(name) to C.AmberText
+        }
+        Txt(text, 16.sp, color, align = TextAlign.Center, lineHeight = 22.sp, modifier = Modifier.widthIn(max = 340.dp))
+        Spacer(Modifier.height(28.dp))
+        PrimaryButton(if (stage == 2) T.musicCheckStop else T.done, height = 56.dp) { stopAndClose() }
     }
 }

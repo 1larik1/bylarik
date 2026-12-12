@@ -138,6 +138,11 @@ object Scheduler {
         setClock(ctx, am, at, pending(ctx, RC_SNOOZE, intent))
     }
 
+    fun cancelSnooze(ctx: Context) {
+        val am = ctx.getSystemService(AlarmManager::class.java) ?: return
+        am.cancel(pending(ctx, RC_SNOOZE, receiver(ctx, ACTION_SNOOZE)))
+    }
+
     /** Снять все системные будильники приложения (перед удалением). */
     fun cancelAll(ctx: Context) {
         val am = ctx.getSystemService(AlarmManager::class.java) ?: return

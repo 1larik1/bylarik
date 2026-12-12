@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.5
+
+- **Snoozed alarms are visible.** After **Snooze**, the main screen shows *Snoozed* with the time it will ring and a countdown, plus a **Cancel snooze** button. A notification stays until it rings (with a countdown and **Dismiss**), and the widget shows the snoozed time. A snoozed alarm is set again after the phone restarts.
+- **Widget styles.** More → Widget now offers five looks: Classic, Round, Big (no background, digits right on the wallpaper), Line (fits 4×1) and Wake-up (the next alarm in big type).
+- **Music from Spotify or YouTube Music** as the alarm sound (Alarm → Sound → Music). Paste a link to a song, album or playlist, and the app shows its title. When the alarm rings, the song opens in that app at media volume, which is raised for the alarm and restored afterwards. If the music doesn't start within 20 seconds (no internet, not signed in, app not installed), the regular melody rings. **Test it** in the same window checks this on your phone.
+
 ## 1.4.4
 
 - **New alarms ring regardless of alerts** ("Always wake me"). If you want an alarm to wait for the all-clear or skip the day, switch it in the alarm's editor. Existing alarms keep their rule.

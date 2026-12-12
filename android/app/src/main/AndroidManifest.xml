@@ -18,6 +18,12 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
+    <!-- Чтобы видеть, установлены ли Spotify и YouTube Music (музыка вместо мелодии будильника). -->
+    <queries>
+        <package android:name="com.spotify.music" />
+        <package android:name="com.google.android.apps.youtube.music" />
+    </queries>
+
     <application
         android:name=".OtboiApp"
         android:allowBackup="true"

@@ -47,9 +47,12 @@ data class Sound(
     val vibrationOnly: Boolean get() = uri == NONE
     /** Id встроенной мелодии или null. */
     val builtin: String? get() = if (uri.startsWith(BUILTIN)) uri.removePrefix(BUILTIN) else null
+    /** Ссылка на музыку в Spotify / YouTube Music (или null). */
+    val music: Music.Link? get() = Music.fromSound(uri)
     val displayName: String
         get() = when {
             vibrationOnly -> T.soundVibrationOnly
+            Music.isMusic(uri) -> name.ifBlank { music?.let { Music.appName(it.app) } ?: T.soundDefault }
             builtin != null -> T.melodyName(builtin!!)
             uri.isBlank() -> T.soundDefault
             name.isNotBlank() -> name
@@ -108,6 +111,9 @@ object Days {
 }
 
 /** Будильник сработал во время тревоги и ждёт отбоя. */
+/** Отложенный будильник: когда зазвонит снова. */
+data class Snoozed(val at: Long, val label: String, val alarmId: Long)
+
 data class Waiting(
     val alarmId: Long,
     val time: String,

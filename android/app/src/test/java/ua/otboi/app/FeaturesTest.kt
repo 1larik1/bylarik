@@ -198,4 +198,84 @@ class FeaturesTest {
         assertTrue(d.worldCities.isEmpty())
         assertEquals(3, ua.otboi.app.alarm.WakeCheck.MAX_ROUNDS)
     }
+
+    @Test
+    fun musicLinks() {
+        val M = ua.otboi.app.data.Music
+        // Spotify: ссылка из «Поделиться», с intl-префиксом, адрес spotify:, короткая ссылка.
+        val t = M.parse("Check this out https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc123")!!
+        assertEquals(M.SPOTIFY, t.app)
+        assertEquals("track", t.kind)
+        assertEquals("4uLU6hMCjMI75M1A2tKUQC", t.id)
+        assertEquals("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", t.url)
+        assertEquals("spotify:track:4uLU6hMCjMI75M1A2tKUQC:play", t.playUri)
+        assertEquals(M.SPOTIFY_PKG, t.pkg)
+        assertTrue(t.oembed.startsWith("https://open.spotify.com/oembed?url=https%3A%2F%2Fopen.spotify.com%2Ftrack%2F"))
+        val p = M.parse("https://open.spotify.com/intl-ru/playlist/37i9dQZF1DXcBWIGoYBM5M")!!
+        assertEquals("playlist", p.kind)
+        assertEquals("37i9dQZF1DXcBWIGoYBM5M", p.id)
+        assertEquals("album", M.parse("spotify:album:0sNOF9WDwhWunNAHPD3Baj")!!.kind)
+        val sh = M.parse("https://spotify.link/AbCdEf123")!!
+        assertEquals(M.SPOTIFY, sh.app)
+        assertEquals("https://spotify.link/AbCdEf123", sh.playUri)
+
+        // YouTube Music: песня, песня в плейлисте, плейлист, youtu.be.
+        val y = M.parse("https://music.youtube.com/watch?v=dQw4w9WgXcQ&si=xyz")!!
+        assertEquals(M.YTM, y.app)
+        assertEquals("watch", y.kind)
+        assertEquals("dQw4w9WgXcQ", y.id)
+        assertEquals("https://music.youtube.com/watch?v=dQw4w9WgXcQ", y.playUri)
+        assertEquals(M.YTM_PKG, y.pkg)
+        val yl = M.parse("https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=RDAMVMdQw4w9WgXcQ")!!
+        assertEquals("RDAMVMdQw4w9WgXcQ", yl.list)
+        assertEquals("https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=RDAMVMdQw4w9WgXcQ", yl.url)
+        val pl = M.parse("https://music.youtube.com/playlist?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG&si=1")!!
+        assertEquals("playlist", pl.kind)
+        assertEquals("https://music.youtube.com/watch?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG", pl.playUri)
+        assertTrue(pl.oembed.contains("youtube.com%2Fplaylist%3Flist%3D"))
+        assertEquals("dQw4w9WgXcQ", M.parse("https://youtu.be/dQw4w9WgXcQ?si=1")!!.id)
+
+        // Не ссылки.
+        assertNull(M.parse("просто текст"))
+        assertNull(M.parse("https://music.youtube.com/browse/xyz"))
+        assertNull(M.parse("https://example.com/track/123"))
+
+        // Хранение в звуке будильника и обратно.
+        val snd = ua.otboi.app.data.Sound(uri = t.soundUri)
+        assertTrue(M.isMusic(snd.uri))
+        assertEquals(t, snd.music)
+        assertEquals("Spotify", snd.displayName)
+        assertEquals("Song", ua.otboi.app.data.Sound(uri = y.soundUri, name = "Song").displayName)
+        assertNull(ua.otboi.app.data.Sound.melody("bl_dawn").music)
+        assertEquals(y, M.fromSound(y.soundUri))
+
+        // Название из oEmbed.
+        assertEquals("Never Gonna Give You Up — Rick Astley",
+            M.titleFrom(M.YTM, """{"title":"Never Gonna Give You Up","author_name":"Rick Astley - Topic"}"""))
+        assertEquals("Bohemian Rhapsody", M.titleFrom(M.SPOTIFY, """{"title":"Bohemian Rhapsody"}"""))
+        assertNull(M.titleFrom(M.SPOTIFY, "not json"))
+
+        for (lang in ua.otboi.app.i18n.L.all) {
+            assertTrue(lang.musicNote(M.WAIT_SEC).contains(M.WAIT_SEC.toString()))
+            assertNotEquals(lang.musicKind("track"), lang.musicKind("playlist"))
+        }
+    }
+
+    @Test
+    fun widgetStylesAndSnooze() {
+        val W = ua.otboi.app.widget.Widgets
+        assertEquals(listOf("rect", "round", "big", "line", "alarm"), W.styles)
+        assertEquals("rect", W.styleOf("something-old"))
+        assertEquals("line", W.styleOf("line"))
+        for (lang in ua.otboi.app.i18n.L.all) {
+            // У каждого вида своё название, подсказка — у всех, кроме обычного.
+            assertEquals(W.styles.size, W.styles.map { lang.shapeName(it) }.toSet().size)
+            assertNull(lang.widgetStyleHint("rect"))
+            W.styles.drop(1).forEach { assertNotNull(lang.widgetStyleHint(it)) }
+            assertTrue(lang.snoozedLine("07:30", "4:12").contains("4:12"))
+            assertTrue(lang.nSnoozedUntil("07:35").contains("07:35"))
+        }
+        val z = ua.otboi.app.data.Snoozed(123L, "07:30", 5L)
+        assertEquals(z, z.copy())
+    }
 }
