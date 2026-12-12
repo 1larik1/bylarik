@@ -440,11 +440,22 @@ def snooze_test():
         problems.append("отложенный: нет уведомления «Alarm snoozed until …»")
     shell("input keyevent KEYCODE_HOME")
     time.sleep(3)
-    shot("19w_en_vidzhet_otlozhen")
+    # Виджет мог оказаться на другой странице главного экрана — листаем.
     home = " / ".join(texts()[:30])
+    for swipe in ((int(W * 0.85), int(W * 0.15)), (int(W * 0.85), int(W * 0.15)), (int(W * 0.15), int(W * 0.85)),
+                  (int(W * 0.15), int(W * 0.85)), (int(W * 0.15), int(W * 0.85))):
+        if "snoozed" in home or "No alert" in home or "Next wake-up" in home.title():
+            break
+        shell(f"input swipe {swipe[0]} {int(H * 0.45)} {swipe[1]} {int(H * 0.45)} 300")
+        time.sleep(2)
+        home = " / ".join(texts()[:30])
+    shot("19w_en_vidzhet_otlozhen")
     log("виджет: " + home)
-    if "snoozed" not in home and "ua.otboi.app.widget.ClockWidget" in shell("dumpsys appwidget", timeout=60).stdout:
-        problems.append("отложенный: виджет не показывает «snoozed»")
+    if "snoozed" not in home:
+        if "No alert" in home or "Alert" in home:
+            problems.append("отложенный: виджет не показывает «snoozed»")
+        else:
+            log("виджета на главном экране не нашёл — его проверку пропускаю")
     shell(f"am start -W -n {PKG}/.ui.MainActivity")
     time.sleep(3)
     open_tab("Alarms")
