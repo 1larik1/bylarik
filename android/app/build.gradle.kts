@@ -62,6 +62,12 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
+    // Номера ресурсов закреплены (stable-ids.txt — из версии 1.4.5). Если они сдвигаются, после обновления
+    // главный экран телефона может держать в памяти старую версию и показывать «Не удалось загрузить виджет»
+    // до перезагрузки. Новые ресурсы получают свободные номера; CI подсказывает дописать их в файл.
+    androidResources {
+        additionalParameters += listOf("--stable-ids", file("stable-ids.txt").absolutePath)
+    }
 }
 
 tasks.withType<Test>().configureEach {

@@ -116,6 +116,14 @@ jobs:
           unzip -o -q bylarik.apk 'classes*.dex' -d dex
           grep -l -a "Lua/otboi/app/OtboiApp;" dex/*.dex
 
+      # Номера ресурсов не должны меняться между версиями — иначе после обновления виджет
+      # на главном экране может не загрузиться до перезагрузки телефона.
+      - name: Resource numbers stay the same
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/aapt2" dump resources bylarik.apk | awk '$1=="resource" {print "ua.otboi.app:" $3 " = " $2}' | sort -u > ids-now.txt
+          python3 ci/check_ids.py app/stable-ids.txt ids-now.txt
+
       # Та же сборка, но с номером 1: на эмуляторе она «видит» в релизах версию новее,
       # и так проверяется окно «Вышла версия …» при входе в приложение.
       - name: Build a copy with an old build number (for the update window test)
