@@ -610,7 +610,7 @@ def lost_screen_test():
     time.sleep(3)
     shot("10h_ru_shtorka")
     before = notif_ids()
-    t = find("Будильник тест")
+    t = find("Будильник Тест")
     if t:
         shell(f"input swipe {int(W * 0.2)} {t[1]} {int(W * 0.98)} {t[1]} 150")
         time.sleep(4)
