@@ -241,6 +241,7 @@ object En : Strings() {
     override val timeToGetUp = "TIME TO GET UP"
     override fun alarmLabel(label: String) = "Alarm $label"
     override val dismiss = "Dismiss"
+    override val ringOpen = "Open"
     override fun snoozeBtn(n: Int) = "Snooze $n min"
     override val testWord = "Test"
 

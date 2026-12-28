@@ -25,6 +25,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import ua.otboi.app.alarm.Scheduler
@@ -64,6 +65,18 @@ class MainActivity : ComponentActivity() {
             val light = Palettes.byId(s.themeId).light
             LaunchedEffect(light) { applyBars(light) }
             OtboiTheme { AppRoot() }
+        }
+        // Что-то звонит, а экран звонка закрыли — вход в приложение возвращает на него.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                ua.otboi.app.alarm.RingScreen.active.collectLatest { on ->
+                    if (!on) return@collectLatest
+                    // Пауза: сразу после «Выключить» служба ещё пару мгновений считает, что звонит.
+                    delay(600L)
+                    if (ua.otboi.app.alarm.RingScreen.visible) return@collectLatest
+                    ua.otboi.app.alarm.RingScreen.intent(this@MainActivity)?.let { startActivity(it) }
+                }
+            }
         }
         // Пока приложение открыто: тревога — раз в минуту, новости — раз в 2 минуты.
         lifecycleScope.launch {

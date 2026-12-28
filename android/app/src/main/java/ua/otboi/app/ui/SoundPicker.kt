@@ -50,6 +50,11 @@ fun SoundPicker(
     var playing by remember { mutableStateOf<String?>(null) }
     var musicApp by remember { mutableStateOf<String?>(null) }
     DisposableEffect(Unit) { onDispose { Preview.stop() } }
+    // Свернули приложение или выключили экран — прослушивание замолкает.
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+        Preview.stop()
+        playing = null
+    }
     LaunchedEffect(playing) {
         if (playing != null) {
             delay(15_000L)

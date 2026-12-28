@@ -47,6 +47,8 @@ class WakeService : Service() {
         const val ACTION_DISMISS = "ua.otboi.app.action.DISMISS"
         const val ACTION_SNOOZE = "ua.otboi.app.action.SNOOZE"
         const val ACTION_STOP_WAIT = "ua.otboi.app.action.STOP_WAIT"
+        /** Уведомление о звонке смахнули — вернуть его, иначе будильник нечем выключить. */
+        const val ACTION_SHOW = "ua.otboi.app.action.SHOW"
         const val EXTRA_ALARM = "alarmId"
         const val EXTRA_PLANNED = "planned"
         const val EXTRA_LABEL = "label"
@@ -54,6 +56,8 @@ class WakeService : Service() {
 
         private const val ID_WORK = 41
         private const val ID_RING = 42
+        /** Второй номер: уведомление с новым номером Android снова показывает поверх всего. */
+        private const val ID_RING_AGAIN = 43
 
         /** Как часто проверять тревогу, пока ждём отбоя: обычно и в режиме экономии заряда. */
         private const val POLL_MS = 20_000L
@@ -78,6 +82,10 @@ class WakeService : Service() {
         fun pending(ctx: Context, action: String, code: Int): PendingIntent = PendingIntent.getForegroundService(
             ctx, code, intent(ctx, action), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+
+        fun showAgain(ctx: Context): PendingIntent = PendingIntent.getService(
+            ctx, 303, intent(ctx, ACTION_SHOW), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
     }
 
     private enum class Mode { IDLE, CHECKING, WAITING, RINGING }
@@ -94,10 +102,15 @@ class WakeService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var fgId = ID_WORK
     private var fgNotif: Notification? = null
+    private val guard = RingGuard(this, scope) { reshow() }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_SHOW) {
+            if (mode == Mode.RINGING) reshow() else if (mode == Mode.IDLE) stopSelf()
+            return START_STICKY
+        }
         goForeground(fgId, fgNotif ?: Notifs.working(this, T.nChecking))
         when (intent?.action ?: ACTION_RESUME) {
             ACTION_FIRE -> onFire(
@@ -123,6 +136,7 @@ class WakeService : Service() {
     }
 
     override fun onDestroy() {
+        guard.stop()
         scope.cancel()
         ringer?.stop()
         ringer = null
@@ -351,6 +365,7 @@ class WakeService : Service() {
         ua.otboi.app.OtboiApp.scope.launch { ua.otboi.app.data.WeatherRepo.refresh(60 * 60_000L) }
         startVoice(info)
         acquireWake(12 * 60_000L)
+        guard.start()
         try {
             startActivity(Intent(this, RingActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (_: Exception) {
@@ -364,6 +379,14 @@ class WakeService : Service() {
                 finish()
             }
         }
+    }
+
+    /** Экран звонка пропал, а будильник звонит: показываем звонок заново (см. RingGuard). */
+    private fun reshow() {
+        val info = RingState.current.value ?: return
+        if (mode != Mode.RINGING) return
+        val id = if (fgId == ID_RING) ID_RING_AGAIN else ID_RING
+        goForeground(id, Notifs.ringing(this, info, Store.settings.value.snoozeMin))
     }
 
     /**
@@ -493,6 +516,7 @@ class WakeService : Service() {
     }
 
     private fun finish() {
+        guard.stop()
         cancelJobs()
         stopVoice()
         ringer?.stop()

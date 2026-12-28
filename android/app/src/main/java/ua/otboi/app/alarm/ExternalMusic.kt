@@ -6,6 +6,10 @@ import android.content.Intent
 import android.media.AudioManager
 import android.net.Uri
 import android.view.KeyEvent
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import ua.otboi.app.OtboiApp
 import ua.otboi.app.data.Music
 import kotlin.math.roundToInt
 
@@ -21,6 +25,11 @@ object ExternalMusic {
     @Volatile
     private var restoreVolume = -1
 
+    /** Когда открыли музыку: она может заиграть с опозданием, уже после «Выключить». */
+    @Volatile
+    private var launchedAt = 0L
+    private var late: Job? = null
+
     fun installed(ctx: Context, pkg: String): Boolean = try {
         ctx.packageManager.getPackageInfo(pkg, 0)
         true
@@ -33,6 +42,8 @@ object ExternalMusic {
      * Сначала адрес «сразу играть», если приложение его не поймёт — обычная ссылка.
      */
     fun launch(activity: Activity, link: Music.Link): Boolean {
+        late?.cancel()
+        launchedAt = System.currentTimeMillis()
         val referrer = Uri.parse("android-app://" + activity.packageName)
         for (uri in listOf(link.playUri, link.url).distinct()) {
             val i = Intent(Intent.ACTION_VIEW, Uri.parse(uri))
@@ -102,8 +113,24 @@ object ExternalMusic {
 
     /** Будильник выключили или отложили: пауза и прежняя громкость. */
     fun stop(ctx: Context) {
-        if (playing(ctx)) pause(ctx)
+        if (playing(ctx)) {
+            pause(ctx)
+        } else if (System.currentTimeMillis() - launchedAt < 40_000L) {
+            // Музыку открыли, но она ещё не заиграла: если заиграет сейчас — сразу ставим на паузу.
+            val app = ctx.applicationContext
+            late?.cancel()
+            late = OtboiApp.scope.launch {
+                repeat(15) {
+                    delay(1_000L)
+                    if (playing(app)) {
+                        pause(app)
+                        return@launch
+                    }
+                }
+            }
+        }
         restoreVolume(ctx)
         launchedFor = 0L
+        launchedAt = 0L
     }
 }

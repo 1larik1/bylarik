@@ -536,6 +536,120 @@ def app_logcat(n=25):
     return "\n".join(lines[-n:])
 
 
+def alarm_on():
+    """Служба будильника ещё работает, то есть он звонит (или ждёт отбоя)."""
+    return "WakeService" in shell(f"dumpsys activity services {PKG}", timeout=60).stdout
+
+
+def notif_ids():
+    out = shell("dumpsys notification --noredact", timeout=60).stdout
+    return sorted(set(re.findall(rf"NotificationRecord\(\S+ pkg={re.escape(PKG)} \S+ id=(\d+)", out)))
+
+
+def lost_screen_test():
+    """Будильник звонит, а экран звонка закрыли: его всегда можно вернуть и выключить.
+    «Домой» → вход в приложение; «Домой» → выключили экран; смахнули уведомление; «Выключить» в уведомлении."""
+    log("закрытый экран звонка: ставлю тестовый будильник")
+    open_more("Ещё", "Проверка")
+    p = scroll_to("Тестовый будильник через минуту")
+    if not p:
+        problems.append("закрытый экран звонка: нет кнопки тестового будильника")
+        return
+    shell(f"input tap {p[0]} {p[1]}")
+    for _ in range(22):
+        time.sleep(4)
+        if ringing():
+            break
+    if not ringing():
+        # Сейчас тревога — будильник ждёт отбоя; будим сразу.
+        open_tab("Будильники")
+        p = scroll_to("Разбудить сейчас")
+        if p:
+            shell(f"input tap {p[0]} {p[1]}")
+            time.sleep(6)
+    if not ringing():
+        problems.append("закрытый экран звонка: тестовый будильник не зазвонил")
+        return
+
+    shell("input keyevent KEYCODE_BACK")
+    time.sleep(3)
+    if not ringing():
+        problems.append("закрытый экран звонка: «Назад» спрятал звонящий будильник")
+
+    shell("input keyevent KEYCODE_HOME")
+    time.sleep(3)
+    shot("10h_ru_domoi")
+    log("«Домой» во время звонка: " + notif_text() + "; номера " + str(notif_ids()))
+    if not alarm_on():
+        problems.append("закрытый экран звонка: после «Домой» будильник замолчал")
+    shell(f"am start -n {PKG}/.ui.MainActivity")
+    time.sleep(6)
+    shot("10h_ru_vhod_v_prilozhenie")
+    if ringing():
+        log("вход в приложение вернул на экран звонка")
+    else:
+        problems.append("закрытый экран звонка: вход в приложение не показал, что будильник звонит")
+
+    shell("input keyevent KEYCODE_HOME")
+    time.sleep(3)
+    shell("input keyevent KEYCODE_SLEEP")
+    time.sleep(9)
+    shot("10h_ru_posle_vyklyucheniya_ekrana")
+    if ringing():
+        log("после выключения экрана звонок снова сверху: " + screen_state())
+    else:
+        problems.append("закрытый экран звонка: выключили экран — экран звонка не вернулся")
+        log("журнал системы:\n" + app_logcat())
+
+    shell("input keyevent KEYCODE_WAKEUP")
+    shell("wm dismiss-keyguard")
+    time.sleep(1)
+    shell("input keyevent KEYCODE_HOME")
+    time.sleep(3)
+    shell("cmd statusbar expand-notifications")
+    time.sleep(3)
+    shot("10h_ru_shtorka")
+    before = notif_ids()
+    t = find("Будильник тест")
+    if t:
+        shell(f"input swipe {int(W * 0.2)} {t[1]} {int(W * 0.98)} {t[1]} 150")
+        time.sleep(4)
+        after = notif_ids()
+        shot("10h_ru_smahnuli")
+        log(f"смахнул уведомление: было {before}, стало {after}")
+        if not alarm_on():
+            problems.append("закрытый экран звонка: смахнули уведомление — будильник пропал")
+        elif not ({"42", "43"} & set(after)):
+            problems.append("закрытый экран звонка: смахнули уведомление — выключить нечем")
+    else:
+        log("в шторке не нашёл уведомление: " + " / ".join(texts()[:20]))
+
+    shell("cmd statusbar expand-notifications")
+    time.sleep(3)
+    if tap("Выключить", exact=True, wait=4):
+        if alarm_on():
+            problems.append("закрытый экран звонка: «Выключить» в уведомлении не сработало")
+        else:
+            log("«Выключить» в уведомлении выключило будильник")
+    else:
+        log("кнопки в шторке не видно: " + " / ".join(texts()[:20]))
+    shell("cmd statusbar collapse")
+    time.sleep(1)
+    if alarm_on():
+        shell(f"am start -n {PKG}/.ui.MainActivity")
+        time.sleep(6)
+        stop_ringing("Выключить")
+        time.sleep(2)
+        if alarm_on():
+            problems.append("закрытый экран звонка: будильник так и не выключился")
+    # После выключения приложение открывается как обычно, без экрана звонка.
+    shell(f"am start -W -n {PKG}/.ui.MainActivity")
+    time.sleep(4)
+    if ringing():
+        problems.append("закрытый экран звонка: экран звонка открывается, хотя будильник выключен")
+    check("закрытый экран звонка")
+
+
 def wait_check(seconds):
     """Ждём вопрос «Ты встал?»: (показан экран, есть уведомление)."""
     notif = False
@@ -1009,6 +1123,7 @@ def check_mode():
     check("тестовый будильник")
     if wake_check:
         wake_check_test()
+    lost_screen_test()
     if not (open_more("Ещё", "Как выключать будильник") and tap("Кнопки", exact=True, wait=2)):
         problems.append("не вернул способ выключения «Кнопки»")
 

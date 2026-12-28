@@ -189,6 +189,8 @@ class Ringer(private val ctx: Context, private val sound: Sound) {
 object Preview {
     private var player: MediaPlayer? = null
     private var stopAt = 0L
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val timeUp = Runnable { stop() }
 
     val playing: Boolean get() = player != null && System.currentTimeMillis() < stopAt
 
@@ -200,10 +202,13 @@ object Preview {
         player = started.first
         stopAt = System.currentTimeMillis() + 15_000L
         started.first.setOnCompletionListener { stop() }
+        // Замолкает сама, даже если окно выбора свернули или закрыли.
+        handler.postDelayed(timeUp, 15_000L)
         return true
     }
 
     fun stop() {
+        handler.removeCallbacks(timeUp)
         player?.let {
             try {
                 it.stop()

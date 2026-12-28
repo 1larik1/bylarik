@@ -1,6 +1,6 @@
 {
-  "version": "1.4.5",
-  "uk": "Відкладений будильник тепер видно: на головному екрані (з відліком і кнопкою «Вимкнути відкладений»), в сповіщенні та у віджеті. П’ять видів віджета: Класика, Круглий, Великий, Рядок і Підйом. Музика зі Spotify або YouTube Music замість мелодії: встав посилання на пісню чи плейлист; якщо музика не заграє за 20 секунд, задзвонить звичайна мелодія.",
-  "ru": "Отложенный будильник теперь видно: на главном экране (с отсчётом и кнопкой «Выключить отложенный»), в уведомлении и в виджете. Пять видов виджета: Классика, Круглый, Крупный, Строка и Подъём. Музыка из Spotify или YouTube Music вместо мелодии: вставь ссылку на песню или плейлист; если музыка не заиграет за 20 секунд, зазвонит обычная мелодия.",
-  "en": "Snoozed alarms are now visible: on the main screen (with a countdown and Cancel snooze), in a notification and in the widget. Five widget styles: Classic, Round, Big, Line and Wake-up. Music from Spotify or YouTube Music as the alarm sound: paste a song or playlist link; if the music doesn't start within 20 seconds, the regular melody rings."
+  "version": "1.4.6",
+  "uk": "Будильник, що дзвонить, тепер завжди можна вимкнути. Закрив екран дзвінка чи вимкнув екран телефона — дзвінок з’явиться знову, а вхід у застосунок одразу відкриває його. Сповіщення про дзвінок більше не можна загубити, змахнувши його. Те саме для таймера й «Ти встав?». Віджет більше не ламається після оновлення.",
+  "ru": "Звонящий будильник теперь всегда можно выключить. Закрыл экран звонка или выключил экран телефона — звонок появится снова, а вход в приложение сразу открывает его. Уведомление о звонке больше нельзя потерять, смахнув его. То же для таймера и «Ты встал?». Виджет больше не ломается после обновления.",
+  "en": "A ringing alarm can now always be stopped. If you leave the ringing screen or turn the phone's screen off, it comes back, and opening the app takes you straight to it. The ringing notification returns if you swipe it away. The timer and \"Are you up?\" work the same way. The widget no longer breaks after an update."
 }

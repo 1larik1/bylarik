@@ -241,6 +241,7 @@ object Ru : Strings() {
     override val timeToGetUp = "ПОРА ВСТАВАТЬ"
     override fun alarmLabel(label: String) = "Будильник $label"
     override val dismiss = "Выключить"
+    override val ringOpen = "Открыть"
     override fun snoozeBtn(n: Int) = "Отложить на $n мин"
     override val testWord = "Тест"
 

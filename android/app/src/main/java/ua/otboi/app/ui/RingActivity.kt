@@ -93,8 +93,22 @@ class RingActivity : ComponentActivity() {
         recreate()
     }
 
+    /** Настоящий звонок (а не проба из настроек): за этим экраном следит RingGuard. */
+    private var real = false
+
+    override fun onStart() {
+        super.onStart()
+        if (real) ua.otboi.app.alarm.RingScreen.onShown(System.identityHashCode(this))
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (real && !isChangingConfigurations) ua.otboi.app.alarm.RingScreen.onHidden(this, System.identityHashCode(this))
+    }
+
     /** Открыть музыку и через пару секунд вернуть этот экран поверх неё. */
     private suspend fun openMusic(link: ua.otboi.app.data.Music.Link, stillNeeded: () -> Boolean): Boolean {
+        ua.otboi.app.alarm.RingScreen.musicUntil = System.currentTimeMillis() + 4_000L
         if (!ua.otboi.app.alarm.ExternalMusic.launch(this, link)) return false
         kotlinx.coroutines.delay(1_800L)
         if (stillNeeded()) {
@@ -115,7 +129,8 @@ class RingActivity : ComponentActivity() {
         val previewStyle = intent?.getStringExtra(EXTRA_PREVIEW)
         val checkPreview = intent?.getBooleanExtra(EXTRA_CHECK_PREVIEW, false) == true
         val musicPreview = intent?.getStringExtra(EXTRA_MUSIC_PREVIEW)
-        if (previewStyle == null && !checkPreview && musicPreview == null) {
+        real = previewStyle == null && !checkPreview && musicPreview == null
+        if (real) {
             if (Build.VERSION.SDK_INT >= 27) {
                 setShowWhenLocked(true)
                 setTurnScreenOn(true)
@@ -136,6 +151,8 @@ class RingActivity : ComponentActivity() {
         val check = intent?.getBooleanExtra(EXTRA_CHECK, false) == true
         setContent {
             OtboiTheme {
+                // «Назад» звонок не прячет: иначе он играл бы, а выключить было бы негде.
+                androidx.activity.compose.BackHandler(enabled = real) {}
                 if (checkPreview) {
                     // Проба из настроек: тот же экран, без вибрации и без повторного звонка.
                     val total = Store.settings.value.wakeCheckSec * 1000L

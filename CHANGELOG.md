@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.6
+
+- **A ringing alarm can always be stopped.** Leaving the alarm screen (Home, the power button, another app) used to leave the alarm ringing with only a notification to stop it, and that notification could be swiped away. Now opening bylarik takes you straight to the ringing screen; on a locked phone the screen comes back by itself; on an unlocked one a notification with the buttons pops up again, and it returns if you swipe it away. Back no longer hides a ringing alarm. The timer and the wake-up check work the same way.
+- With *Math* or *Shake* as the way to stop, the notification now has **Open**, which leads to the task.
+- Previewing a melody stops when you leave the app or turn the screen off.
+- If Spotify or YouTube Music starts playing only after you've stopped the alarm, it is paused.
+- **The widget no longer breaks after an update.** Some launchers showed "Can't load widget" until the phone was restarted.
+
 ## 1.4.5
 
 - **Snoozed alarms are visible.** After **Snooze**, the main screen shows *Snoozed* with the time it will ring and a countdown, plus a **Cancel snooze** button. A notification stays until it rings (with a countdown and **Dismiss**), and the widget shows the snoozed time. A snoozed alarm is set again after the phone restarts.

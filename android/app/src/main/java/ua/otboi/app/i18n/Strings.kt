@@ -254,6 +254,7 @@ abstract class Strings {
     abstract val timeToGetUp: String
     abstract fun alarmLabel(label: String): String
     abstract val dismiss: String
+    abstract val ringOpen: String
     abstract fun snoozeBtn(n: Int): String
     abstract val testWord: String
 

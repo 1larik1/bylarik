@@ -159,8 +159,11 @@ object Notifs {
             .setAutoCancel(false)
             .setFullScreenIntent(full, true)
             .setContentIntent(full)
-        // Если выключать надо заданием (пример, встряхнуть), в уведомлении кнопки «Выключить» нет.
-        if (!ua.otboi.app.data.DismissStyles.needsScreen(Store.settings.value.dismissStyle)) {
+            .setDeleteIntent(WakeService.showAgain(ctx))
+        // Если выключать надо заданием (пример, встряхнуть), вместо «Выключить» — «Открыть» экран с заданием.
+        if (ua.otboi.app.data.DismissStyles.needsScreen(Store.settings.value.dismissStyle)) {
+            b.addAction(0, T.ringOpen, full)
+        } else {
             b.addAction(0, T.dismiss, WakeService.pending(ctx, WakeService.ACTION_DISMISS, 301))
         }
         b.addAction(0, T.snoozeBtn(snoozeMin), WakeService.pending(ctx, WakeService.ACTION_SNOOZE, 302))

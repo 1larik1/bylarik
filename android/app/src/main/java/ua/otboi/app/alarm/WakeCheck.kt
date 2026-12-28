@@ -1,6 +1,7 @@
 package ua.otboi.app.alarm
 
 import android.app.AlarmManager
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
@@ -98,7 +99,9 @@ class WakeCheckService : Service() {
     companion object {
         const val ACTION_SHOW = "ua.otboi.app.wakecheck.SHOW"
         const val ACTION_OK = "ua.otboi.app.wakecheck.OK"
+        const val ACTION_AGAIN = "ua.otboi.app.wakecheck.AGAIN"
         private const val ID = 7_010
+        private const val ID_AGAIN = 7_011
 
         val pending = MutableStateFlow<WakeCheckInfo?>(null)
 
@@ -127,6 +130,8 @@ class WakeCheckService : Service() {
     private var job: Job? = null
     private var buzz: Ringer? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    private var fgId = ID
+    private val guard = RingGuard(this, scope) { reshow() }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -140,42 +145,63 @@ class WakeCheckService : Service() {
                 if (pending.value != null) WakeCheck.confirmed(this)
                 stop()
             }
+            ACTION_AGAIN -> if (pending.value != null) reshow() else stopSelf()
             else -> stop()
         }
         return START_NOT_STICKY
     }
 
-    private fun start(alarmId: Long, label: String) {
-        val total = Store.settings.value.wakeCheckSec * 1000L
-        val info = WakeCheckInfo(System.currentTimeMillis() + total, total, label)
-        val screen = Intent(this, RingActivity::class.java).putExtra(RingActivity.EXTRA_CHECK, true)
+    /** Экран «Ты встал?» закрыли или уведомление смахнули, а ответа нет — показываем снова. */
+    private fun reshow() {
+        val info = pending.value ?: return
+        val old = fgId
+        fgId = if (old == ID) ID_AGAIN else ID
+        show(info)
+        getSystemService(NotificationManager::class.java)?.cancel(old)
+    }
+
+    private fun screen(): Intent = Intent(this, RingActivity::class.java).putExtra(RingActivity.EXTRA_CHECK, true)
+
+    private fun show(info: WakeCheckInfo) {
         val full = PendingIntent.getActivity(
-            this, 130, screen.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION),
+            this, 130, screen().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val ok = PendingIntent.getService(
             this, 131, Intent(this, WakeCheckService::class.java).setAction(ACTION_OK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val again = PendingIntent.getService(
+            this, 132, Intent(this, WakeCheckService::class.java).setAction(ACTION_AGAIN),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val left = (info.deadline - System.currentTimeMillis()).coerceAtLeast(1_000L)
         val n = NotificationCompat.Builder(this, Notifs.CH_RING)
             .setSmallIcon(R.drawable.ic_notif)
             .setColor(ua.otboi.app.ui.Palettes.byId(Store.settings.value.themeId).accent.toInt())
             .setContentTitle(T.wcTitle)
-            .setContentText(T.wcHint((total / 1000).toInt()))
+            .setContentText(T.wcHint(((left + 999) / 1000).toInt()))
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setFullScreenIntent(full, true)
             .setContentIntent(full)
+            .setDeleteIntent(again)
             .addAction(0, T.wcButton, ok)
             .build()
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
         try {
-            ServiceCompat.startForeground(this, ID, n, type)
+            ServiceCompat.startForeground(this, fgId, n, type)
         } catch (e: Exception) {
             Store.addLog(T.lServiceError(e.javaClass.simpleName))
         }
+    }
+
+    private fun start(alarmId: Long, label: String) {
+        val total = Store.settings.value.wakeCheckSec * 1000L
+        val info = WakeCheckInfo(System.currentTimeMillis() + total, total, label)
+        show(info)
         wakeLock = getSystemService(PowerManager::class.java)
             ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "otboi:wakecheck")
             ?.also {
@@ -183,11 +209,12 @@ class WakeCheckService : Service() {
                 it.acquire(total + 60_000L)
             }
         pending.value = info
+        guard.start()
         // Тихо: только вибрация. Не ответишь — дальше уже громкий будильник.
         buzz?.stop()
         buzz = Ringer(this, Sound(uri = Sound.NONE, vibrate = true, gradual = false)).also { it.start(scope) }
         try {
-            startActivity(screen)
+            startActivity(screen().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (_: Exception) {
         }
         job?.cancel()
@@ -197,6 +224,7 @@ class WakeCheckService : Service() {
             Store.addLog(T.wcLogMissed)
             // Сначала закрываем экран вопроса, потом звоним снова — через обычный будильник
             // (громко, с экраном звонка), чтобы экраны не наложились.
+            guard.stop()
             buzz?.stop()
             buzz = null
             pending.value = null
@@ -213,6 +241,7 @@ class WakeCheckService : Service() {
     }
 
     private fun stop() {
+        guard.stop()
         job?.cancel()
         job = null
         buzz?.stop()
@@ -228,6 +257,7 @@ class WakeCheckService : Service() {
     }
 
     override fun onDestroy() {
+        guard.stop()
         buzz?.stop()
         buzz = null
         pending.value = null

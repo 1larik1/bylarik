@@ -403,8 +403,10 @@ class TimerService : Service() {
         const val ACTION_RING = "ua.otboi.app.timer.RING"
         const val ACTION_STOP = "ua.otboi.app.timer.STOP"
         const val ACTION_PLUS = "ua.otboi.app.timer.PLUS1"
+        const val ACTION_SHOW = "ua.otboi.app.timer.SHOW"
         const val EXTRA_TOTAL = "total"
         private const val ID = 7_003
+        private const val ID_AGAIN = 7_004
 
         /** На сколько был таймер, который сейчас звонит (null — не звонит). */
         val ringing = MutableStateFlow<Long?>(null)
@@ -437,12 +439,15 @@ class TimerService : Service() {
     private var ringer: Ringer? = null
     private var autoStop: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    private var fgId = ID
+    private val guard = RingGuard(this, scope) { reshow() }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_RING -> start(intent.getLongExtra(EXTRA_TOTAL, 0L))
+            ACTION_SHOW -> if (ringing.value != null) reshow() else stopSelf()
             ACTION_PLUS -> {
                 stopRinging()
                 Clocks.init(this)
@@ -453,7 +458,16 @@ class TimerService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun start(total: Long) {
+    /** Экран звонка закрыли или уведомление смахнули, а таймер звонит — показываем снова. */
+    private fun reshow() {
+        val total = ringing.value ?: return
+        val old = fgId
+        fgId = if (old == ID) ID_AGAIN else ID
+        show(total)
+        getSystemService(NotificationManager::class.java)?.cancel(old)
+    }
+
+    private fun show(total: Long) {
         val full = PendingIntent.getActivity(
             this, 120,
             Intent(this, RingActivity::class.java).putExtra(RingActivity.EXTRA_TIMER, true)
@@ -471,15 +485,20 @@ class TimerService : Service() {
             .setOngoing(true)
             .setFullScreenIntent(full, true)
             .setContentIntent(full)
+            .setDeleteIntent(pending(this, ACTION_SHOW, 123))
             .addAction(0, T.stop, pending(this, ACTION_STOP, 121))
             .addAction(0, T.plusMin(1), pending(this, ACTION_PLUS, 122))
             .build()
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
         try {
-            ServiceCompat.startForeground(this, ID, n, type)
+            ServiceCompat.startForeground(this, fgId, n, type)
         } catch (e: Exception) {
             Store.addLog(T.lServiceError(e.javaClass.simpleName))
         }
+    }
+
+    private fun start(total: Long) {
+        show(total)
         val pm = getSystemService(PowerManager::class.java)
         wakeLock = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "otboi:timer")?.also {
             it.setReferenceCounted(false)
@@ -488,6 +507,7 @@ class TimerService : Service() {
         ringer?.stop()
         ringer = Ringer(this, Store.settings.value.timerSound).also { it.start(scope) }
         ringing.value = total
+        guard.start()
         // Если приложение на экране — сразу показываем экран звонка.
         try {
             startActivity(
@@ -504,6 +524,7 @@ class TimerService : Service() {
     }
 
     private fun stopRinging() {
+        guard.stop()
         autoStop?.cancel()
         autoStop = null
         ringer?.stop()
@@ -519,6 +540,7 @@ class TimerService : Service() {
     }
 
     override fun onDestroy() {
+        guard.stop()
         ringer?.stop()
         ringer = null
         ringing.value = null
