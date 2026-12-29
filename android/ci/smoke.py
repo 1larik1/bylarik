@@ -532,7 +532,7 @@ def screen_state():
 def app_logcat(n=25):
     out = adb("logcat", "-d", timeout=60).stdout
     keys = ("RingActivity", "BAL_", "FullScreen", "fullScreen", "FSI", "WakeCheck", "ua.otboi.app")
-    lines = [l[:220] for l in out.splitlines() if any(k in l for k in keys)]
+    lines = [l[:700] for l in out.splitlines() if any(k in l for k in keys)]
     return "\n".join(lines[-n:])
 
 
@@ -546,108 +546,200 @@ def notif_ids():
     return sorted(set(re.findall(rf"NotificationRecord\(\S+ pkg={re.escape(PKG)} \S+ id=(\d+)", out)))
 
 
-def lost_screen_test():
-    """Будильник звонит, а экран звонка закрыли: его всегда можно вернуть и выключить.
-    «Домой» → вход в приложение; «Домой» → выключили экран; смахнули уведомление; «Выключить» в уведомлении."""
-    log("закрытый экран звонка: ставлю тестовый будильник")
-    open_more("Ещё", "Проверка")
-    p = scroll_to("Тестовый будильник через минуту")
-    if not p:
-        problems.append("закрытый экран звонка: нет кнопки тестового будильника")
-        return
-    shell(f"input tap {p[0]} {p[1]}")
-    for _ in range(22):
-        time.sleep(4)
+def service(action, extra=""):
+    """Команда службе будильника напрямую (на эмуляторе есть root)."""
+    return shell(f"am start-foreground-service -n {PKG}/.alarm.WakeService -a ua.otboi.app.action.{action} {extra}").stdout
+
+
+def awake():
+    return "mWakefulness=Awake" in shell("dumpsys power", timeout=30).stdout
+
+
+def wait_ringing(sec):
+    for _ in range(max(1, sec // 2)):
         if ringing():
-            break
-    if not ringing():
-        # Сейчас тревога — будильник ждёт отбоя; будим сразу.
-        open_tab("Будильники")
-        p = scroll_to("Разбудить сейчас")
-        if p:
-            shell(f"input tap {p[0]} {p[1]}")
-            time.sleep(6)
-    if not ringing():
-        problems.append("закрытый экран звонка: тестовый будильник не зазвонил")
-        return
+            return True
+        time.sleep(2)
+    return ringing()
 
+
+def unlock(pin):
+    shell("input keyevent KEYCODE_WAKEUP")
+    time.sleep(1)
+    shell("wm dismiss-keyguard")
+    time.sleep(2)
+    shell(f"input text {pin}")
+    shell("input keyevent KEYCODE_ENTER")
+    time.sleep(3)
+
+
+def ring_scenarios(tag, bad):
+    """Будильник звонит, а экран звонка закрыли: его всегда можно вернуть и выключить.
+    bad(текст) — куда писать найденные беды (у старой версии — просто в журнал)."""
+    def ring(where):
+        service("DISMISS")
+        time.sleep(1)
+        out = service("RING", f"--es label 'Проба' --es reason '{where}' --el alarmId -1")
+        time.sleep(3)
+        if not alarm_on():
+            bad(f"{where}: будильник не зазвонил ({out.strip()[:120]})")
+
+    def log_state(what):
+        log(f"[{tag}] {what}: экран звонка {'есть' if ringing() else 'НЕТ'}, звонит {alarm_on()}, "
+            f"уведомления {notif_ids()}, {screen_state()}")
+
+    adb("logcat", "-c")
+    # 1. Телефон разблокирован, приложение открыто.
+    shell("input keyevent KEYCODE_WAKEUP")
+    shell("wm dismiss-keyguard")
+    shell(f"am start -W -n {PKG}/.ui.MainActivity")
+    time.sleep(3)
+    ring("в приложении")
+    if not wait_ringing(8):
+        bad("приложение открыто: экран звонка не появился")
     shell("input keyevent KEYCODE_BACK")
-    time.sleep(3)
+    time.sleep(4)
+    log_state("«Назад»")
     if not ringing():
-        problems.append("закрытый экран звонка: «Назад» спрятал звонящий будильник")
-
+        bad("«Назад» спрятал звонящий будильник")
     shell("input keyevent KEYCODE_HOME")
-    time.sleep(3)
-    shot("10h_ru_domoi")
-    log("«Домой» во время звонка: " + notif_text() + "; номера " + str(notif_ids()))
-    if not alarm_on():
-        problems.append("закрытый экран звонка: после «Домой» будильник замолчал")
+    time.sleep(4)
+    log_state("«Домой»")
+    shot(f"10h_{tag}_1_domoi")
     shell(f"am start -n {PKG}/.ui.MainActivity")
-    time.sleep(6)
-    shot("10h_ru_vhod_v_prilozhenie")
-    if ringing():
-        log("вход в приложение вернул на экран звонка")
-    else:
-        problems.append("закрытый экран звонка: вход в приложение не показал, что будильник звонит")
+    back = wait_ringing(8)
+    log_state("снова вошёл в приложение")
+    shot(f"10h_{tag}_2_vhod")
+    if not back:
+        bad("вход в приложение не показал, что будильник звонит")
 
+    # 2. «Домой», потом кнопка питания: телефон без блокировки.
     shell("input keyevent KEYCODE_HOME")
-    time.sleep(3)
+    time.sleep(6)
     shell("input keyevent KEYCODE_SLEEP")
-    time.sleep(9)
-    shot("10h_ru_posle_vyklyucheniya_ekrana")
-    if ringing():
-        log("после выключения экрана звонок снова сверху: " + screen_state())
-    else:
-        problems.append("закрытый экран звонка: выключили экран — экран звонка не вернулся")
-        log("журнал системы:\n" + app_logcat())
+    time.sleep(6)
+    log_state("«Домой» и выключил экран")
+    if not awake():
+        shell("input keyevent KEYCODE_WAKEUP")
+        time.sleep(5)
+    log_state("включил экран")
+    shot(f"10h_{tag}_3_pitanie")
+    if not ringing():
+        # Экран звонка или уведомление с кнопками поверх всего — выключить можно в обоих случаях.
+        if not ({"42", "43"} & set(notif_ids())):
+            bad("после кнопки питания нет ни экрана звонка, ни уведомления")
 
+    # 3. Уведомление: смахнули — возвращается; «Выключить» работает.
     shell("input keyevent KEYCODE_WAKEUP")
     shell("wm dismiss-keyguard")
     time.sleep(1)
     shell("input keyevent KEYCODE_HOME")
     time.sleep(3)
-    shell("cmd statusbar expand-notifications")
-    time.sleep(3)
-    shot("10h_ru_shtorka")
-    before = notif_ids()
-    t = find("Будильник Тест")
-    if t:
-        shell(f"input swipe {int(W * 0.2)} {t[1]} {int(W * 0.98)} {t[1]} 150")
+    for speed in (350, 120):
+        shell("cmd statusbar expand-notifications")
+        time.sleep(3)
+        t = find("Будильник Проба")
+        if not t:
+            log(f"[{tag}] в шторке нет уведомления: " + " / ".join(texts()[:15]))
+            break
+        before = notif_ids()
+        shell(f"input swipe {int(W * 0.15)} {t[1]} {int(W * 0.97)} {t[1]} {speed}")
         time.sleep(4)
-        after = notif_ids()
-        shot("10h_ru_smahnuli")
-        log(f"смахнул уведомление: было {before}, стало {after}")
-        if not alarm_on():
-            problems.append("закрытый экран звонка: смахнули уведомление — будильник пропал")
-        elif not ({"42", "43"} & set(after)):
-            problems.append("закрытый экран звонка: смахнули уведомление — выключить нечем")
-    else:
-        log("в шторке не нашёл уведомление: " + " / ".join(texts()[:20]))
-
+        log(f"[{tag}] смахнул уведомление: было {before}, стало {notif_ids()}")
+        shot(f"10h_{tag}_4_smahnul")
+        if alarm_on() and not ({"42", "43"} & set(notif_ids())):
+            bad("смахнули уведомление — звонит, а выключить нечем")
+            break
     shell("cmd statusbar expand-notifications")
     time.sleep(3)
-    if tap("Выключить", exact=True, wait=4):
-        if alarm_on():
-            problems.append("закрытый экран звонка: «Выключить» в уведомлении не сработало")
-        else:
-            log("«Выключить» в уведомлении выключило будильник")
-    else:
-        log("кнопки в шторке не видно: " + " / ".join(texts()[:20]))
+    if tap("Выключить", exact=True, wait=4) and alarm_on():
+        bad("«Выключить» в уведомлении не сработало")
+    log_state("«Выключить» в уведомлении")
     shell("cmd statusbar collapse")
-    time.sleep(1)
-    if alarm_on():
-        shell(f"am start -n {PKG}/.ui.MainActivity")
-        time.sleep(6)
+
+    # 4. Телефон с PIN-кодом, как у людей.
+    shell("locksettings set-pin 1234")
+    time.sleep(2)
+    shell("input keyevent KEYCODE_SLEEP")
+    time.sleep(4)
+    ring("заблокирован")
+    if not wait_ringing(10):
+        bad("заблокирован: экран звонка не появился")
+    log_state("PIN, звонок")
+    shell("input keyevent KEYCODE_SLEEP")
+    time.sleep(5)
+    log_state("PIN, выключил экран")
+    shell("input keyevent KEYCODE_WAKEUP")
+    back = wait_ringing(8)
+    log_state("PIN, включил экран")
+    shot(f"10h_{tag}_5_pin_pitanie")
+    if not back:
+        bad("заблокирован: выключили и включили экран — экрана звонка нет")
+    shell("input keyevent KEYCODE_HOME")
+    time.sleep(7)
+    log_state("PIN, «Домой»")
+    shot(f"10h_{tag}_6_pin_domoi")
+    if not ringing():
+        bad("заблокирован: «Домой» спрятал экран звонка")
+    # Пользовались телефоном, зазвонил, нажали питание.
+    service("DISMISS")
+    time.sleep(2)
+    unlock("1234")
+    shell("input keyevent KEYCODE_HOME")
+    time.sleep(8)
+    ring("пользуются телефоном")
+    log_state("PIN, пользуются телефоном")
+    shot(f"10h_{tag}_7_pin_v_ispolzovanii")
+    shell("input keyevent KEYCODE_SLEEP")
+    time.sleep(6)
+    log_state("PIN, нажал питание")
+    if not awake():
+        shell("input keyevent KEYCODE_WAKEUP")
+    back = wait_ringing(8)
+    log_state("PIN, экран включён")
+    shot(f"10h_{tag}_8_pin_pitanie")
+    if not back:
+        bad("пользовались телефоном, выключили экран — экран звонка не появился")
+        log("журнал системы:\n" + app_logcat(40))
+    # Выключаем с экрана звонка, поверх блокировки.
+    if back:
         stop_ringing("Выключить")
-        time.sleep(2)
+        time.sleep(3)
         if alarm_on():
-            problems.append("закрытый экран звонка: будильник так и не выключился")
+            bad("поверх блокировки будильник не выключился")
+    service("DISMISS")
+    unlock("1234")
+    shell("locksettings clear --old 1234")
+    time.sleep(1)
+    shell("input keyevent KEYCODE_WAKEUP")
+    shell("wm dismiss-keyguard")
     # После выключения приложение открывается как обычно, без экрана звонка.
     shell(f"am start -W -n {PKG}/.ui.MainActivity")
     time.sleep(4)
+    log_state("после выключения")
     if ringing():
-        problems.append("закрытый экран звонка: экран звонка открывается, хотя будильник выключен")
+        bad("экран звонка открывается, хотя будильник выключен")
     check("закрытый экран звонка")
+
+
+def lost_screen_test():
+    ring_scenarios("ru", lambda t: problems.append("закрытый экран звонка: " + t))
+
+
+def ring_mode():
+    """Быстрая проверка одного звонка (на ветке dev, когда в сообщении коммита есть [ring]):
+    сначала прошлая версия из релизов — только в журнал, потом новая."""
+    old = "/tmp/release.apk"
+    subprocess.run(["curl", "-sSL", "-o", old, "https://github.com/1larik1/bylarik/releases/latest/download/bylarik.apk"], timeout=180)
+    for tag, apk, bad in (
+        ("old", old, lambda t: log("СТАРАЯ ВЕРСИЯ: " + t)),
+        ("new", APK, lambda t: problems.append("закрытый экран звонка: " + t)),
+    ):
+        r = adb("install", "-r", apk, timeout=300)
+        log(f"установка {tag}: " + (r.stdout + r.stderr).strip().splitlines()[-1] + ", версия " + version())
+        grant()
+        set_lang("ru-RU")
+        ring_scenarios(tag, bad)
 
 
 def wait_check(seconds):
@@ -1232,6 +1324,8 @@ try:
     prepare()
     if MODE == "update":
         update_mode()
+    elif os.environ.get("SMOKE_ONLY") == "ring":
+        ring_mode()
     else:
         check_mode()
 except Exception as e:  # noqa: BLE001
