@@ -30,16 +30,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.graphics.drawable.toBitmap
-import androidx.core.view.WindowCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -128,11 +125,7 @@ fun SoundPicker(
         }
     }
 
-    Dialog(
-        onDismissRequest = onClose,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-    ) {
-        FullScreenWindow()
+    FullScreenDialog(onClose) {
         Box(Modifier.fillMaxSize().background(C.Bg).systemBarsPadding()) {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.padding(start = 12.dp, top = 8.dp)) {
@@ -226,30 +219,6 @@ fun SoundPicker(
         )
     }
     searchFor?.let { app -> MusicSearchDialog(app) { searchFor = null } }
-}
-
-/** Окно на весь экран: и под строкой состояния, без затемнения вокруг. */
-@Composable
-private fun FullScreenWindow() {
-    val view = LocalView.current
-    val light = Th.p.light
-    SideEffect {
-        val w = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
-        w.setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.MATCH_PARENT)
-        w.setDimAmount(0f)
-        w.addFlags(android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN)
-        // Обычное окно-диалог Android держит между строкой состояния и кнопками — это занимает весь экран.
-        w.attributes = w.attributes.apply {
-            if (android.os.Build.VERSION.SDK_INT >= 30) fitInsetsTypes = 0
-            if (android.os.Build.VERSION.SDK_INT >= 28) {
-                layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            }
-        }
-        WindowCompat.getInsetsController(w, view).apply {
-            isAppearanceLightStatusBars = light
-            isAppearanceLightNavigationBars = light
-        }
-    }
 }
 
 /** Ссылка на музыку из буфера обмена (или null). */
