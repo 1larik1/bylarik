@@ -145,7 +145,7 @@ fun SoundPicker(
                 if (allowMusic) {
                     Row(
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         SourceTab(T.tabMelodies, null, Ic.bell, tab == TAB_MELODIES) { tab = TAB_MELODIES }
                         for (app in listOf(Music.YTM, Music.SPOTIFY)) {
@@ -237,6 +237,14 @@ private fun FullScreenWindow() {
         val w = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
         w.setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.MATCH_PARENT)
         w.setDimAmount(0f)
+        w.addFlags(android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN)
+        // Обычное окно-диалог Android держит между строкой состояния и кнопками — это занимает весь экран.
+        w.attributes = w.attributes.apply {
+            if (android.os.Build.VERSION.SDK_INT >= 30) fitInsetsTypes = 0
+            if (android.os.Build.VERSION.SDK_INT >= 28) {
+                layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
         WindowCompat.getInsetsController(w, view).apply {
             isAppearanceLightStatusBars = light
             isAppearanceLightNavigationBars = light
@@ -274,20 +282,20 @@ fun rememberAppIcon(pkg: String): ImageBitmap? {
 private fun SourceTab(label: String, picture: ImageBitmap?, icon: ImageVector, selected: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
-            .height(46.dp)
-            .clip(RoundedCornerShape(23.dp))
+            .height(44.dp)
+            .clip(RoundedCornerShape(22.dp))
             .background(if (selected) C.PurpleDeep else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (picture != null) {
-            Image(picture, null, modifier = Modifier.size(24.dp).clip(CircleShape))
+            Image(picture, null, modifier = Modifier.size(22.dp).clip(CircleShape))
         } else {
-            Icon(icon, null, tint = if (selected) C.PurplePale else C.Text2, modifier = Modifier.size(20.dp))
+            Icon(icon, null, tint = if (selected) C.PurplePale else C.Text2, modifier = Modifier.size(19.dp))
         }
-        Spacer(Modifier.width(8.dp))
-        Txt(label, 15.sp, if (selected) C.PurplePale else C.Text, FontWeight.Medium, maxLines = 1)
+        Spacer(Modifier.width(7.dp))
+        Txt(label, 14.sp, if (selected) C.PurplePale else C.Text, FontWeight.Medium, maxLines = 1)
     }
 }
 
