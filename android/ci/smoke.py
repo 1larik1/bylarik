@@ -826,7 +826,7 @@ def sound_mode():
     set_lang("ru-RU")
     open_tab("Будильники")
     if tap("Пн–Пт", wait=3):
-        p = scroll_to("Работа, пары")
+        p = scroll_to("работа, пары")
         if p:
             shell(f"input tap {p[0]} {p[1]}")
             time.sleep(1)
