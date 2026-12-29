@@ -735,7 +735,12 @@ def ring_mode():
         ("old", old, lambda t: log("СТАРАЯ ВЕРСИЯ: " + t)),
         ("new", APK, lambda t: problems.append("закрытый экран звонка: " + t)),
     ):
+        # У сборок с dev своя подпись, поверх релиза они не ставятся.
+        adb("uninstall", PKG)
         r = adb("install", "-r", apk, timeout=300)
+        if "Success" not in r.stdout and tag == "new":
+            problems.append("APK не установился")
+            return
         log(f"установка {tag}: " + (r.stdout + r.stderr).strip().splitlines()[-1] + ", версия " + version())
         grant()
         set_lang("ru-RU")
