@@ -278,4 +278,53 @@ class FeaturesTest {
         val z = ua.otboi.app.data.Snoozed(123L, "07:30", 5L)
         assertEquals(z, z.copy())
     }
+
+    @Test
+    fun musicLibrary() {
+        val M = ua.otboi.app.data.Music
+        val t = M.parse("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")!!
+        val y = M.parse("https://music.youtube.com/watch?v=dQw4w9WgXcQ")!!
+        val pl = M.parse("https://music.youtube.com/playlist?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG")!!
+
+        // Обложки: у YouTube — без чёрных полос, чужие и не https адреса не берём.
+        assertEquals("https://i.scdn.co/image/abc", M.coverFrom(t, """{"thumbnail_url":"https://i.scdn.co/image/abc"}"""))
+        assertEquals("", M.coverFrom(t, """{"thumbnail_url":"http://i.scdn.co/image/abc"}"""))
+        assertEquals("", M.coverFrom(t, "not json"))
+        assertEquals("https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg", M.coverFrom(y, ""))
+        assertEquals("https://i.ytimg.com/vi/xyz/mqdefault.jpg", M.coverFrom(pl, """{"thumbnail_url":"https://i.ytimg.com/vi/xyz/hqdefault.jpg"}"""))
+
+        // Исполнитель и символы вроде &#x2F;.
+        assertEquals("Rick Astley", M.artistFromPage("""<meta property="og:description" content="Rick Astley · Whenever You Need Somebody · Song · 1987"/>"""))
+        assertEquals("AC/DC & Co", M.artistFromPage("""<meta property="og:description" content="AC&#x2F;DC &amp; Co · Song · 1980"/>"""))
+        assertEquals("", M.artistFromPage("<html></html>"))
+        assertEquals("тик ток / тт", M.unescape("тик ток &#x2F; тт"))
+        assertEquals("Rick Astley", M.authorFrom("""{"author_name":"Rick Astley - Topic"}"""))
+        assertEquals("Song", M.titleFrom(M.YTM, """{"title":"Song","author_name":"Rick Astley - Topic"}""", withAuthor = false))
+
+        // Поиск открываем в самом приложении.
+        assertEquals("spotify:search:game%20over", M.searchUri(M.SPOTIFY, " game over "))
+        assertEquals("https://music.youtube.com/search?q=game%20over", M.searchUri(M.YTM, "game over"))
+
+        // Список сохраняется и читается; мусор пропускаем.
+        val S = ua.otboi.app.data.Store
+        val a = ua.otboi.app.data.MusicItem(t.url, "Песня «А»", "Кто-то", "https://i.scdn.co/image/abc")
+        val b = ua.otboi.app.data.MusicItem(y.url, "Clip")
+        assertEquals(listOf(a, b), S.parseMusic(S.musicJson(listOf(a, b, ua.otboi.app.data.MusicItem("https://example.com/1", "x")))))
+        assertTrue(S.parseMusic(null).isEmpty())
+        assertTrue(a.complete)
+        assertFalse(b.complete)
+
+        // Новое — сверху, повтор не дублируется, обновление названия места не меняет.
+        S.putMusic(a, toTop = true)
+        S.putMusic(b, toTop = true)
+        S.putMusic(a.copy(title = "Новое имя"), toTop = false)
+        assertEquals(listOf(y.url, t.url), S.music.value.map { it.url })
+        assertEquals("Новое имя", ua.otboi.app.data.Sound(uri = t.soundUri).displayName)
+        S.putMusic(a, toTop = true)
+        assertEquals(listOf(t.url, y.url), S.music.value.map { it.url })
+        S.removeMusic(t.url)
+        S.removeMusic(y.url)
+        assertTrue(S.music.value.isEmpty())
+        assertEquals("Spotify", ua.otboi.app.data.Sound(uri = t.soundUri).displayName)
+    }
 }

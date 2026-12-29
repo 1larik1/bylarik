@@ -618,8 +618,6 @@ object En : Strings() {
         "alarm" -> "Shows big when you'll wake up, including a snoozed alarm or waiting for the all-clear."
         else -> null
     }
-    override val musicSection = "MUSIC"
-    override val musicPickHint = "A song or playlist link"
     override fun musicKind(kind: String) = when (kind) {
         "track", "watch" -> "Song"
         "album" -> "Album"
@@ -651,4 +649,24 @@ object En : Strings() {
     override val musicCheckStop = "Stop"
     override fun lMusicOn(name: String) = "Music from $name is playing"
     override fun lMusicFallback(name: String) = "Music from $name didn't start — the regular melody is ringing"
+
+    override val tabMelodies = "Sounds"
+    override val soundCurrent = "CURRENT CHOICE"
+    override val musicMine = "YOUR MUSIC"
+    override val musicEmpty = "Nothing here yet. Add a song or playlist and it stays here, so next time it takes one tap."
+    override val musicAdd = "HOW TO ADD"
+    override fun musicShareHint(name: String) = "In $name, open a song, album or playlist, tap Share and choose bylarik (it may be under More). It shows up here right away."
+    override fun musicOpenApp(name: String) = "Open $name"
+    override val musicPasteLink = "Paste a link"
+    override val musicSearch = "Search music"
+    override fun musicSearchTitle(name: String) = "Search in $name"
+    override val musicSearchHint = "Song, artist or playlist"
+    override fun musicSearchNote(name: String) = "$name opens with the results. When you find it, tap Share and choose bylarik."
+    override val musicSearchGo = "Search"
+    override val musicActions = "Actions"
+    override val musicRemove = "Remove from the list"
+    override val shareAdded = "Added"
+    override val shareNotMusic = "This isn't a Spotify or YouTube Music link"
+    override val shareSetFor = "SET FOR AN ALARM"
+    override val shareNoAlarms = "No alarms yet. The music is saved: choose it in the alarm's settings → Sound."
 }

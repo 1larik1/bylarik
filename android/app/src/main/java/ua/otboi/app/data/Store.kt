@@ -34,6 +34,10 @@ object Store {
     private val _weather = MutableStateFlow<WeatherData?>(null)
     val weather: StateFlow<WeatherData?> = _weather.asStateFlow()
 
+    private val _music = MutableStateFlow<List<MusicItem>>(emptyList())
+    /** «Твоя музыка»: добавленное из Spotify и YouTube Music, новое сверху. */
+    val music: StateFlow<List<MusicItem>> = _music.asStateFlow()
+
     @Synchronized
     fun init(context: Context) {
         if (::prefs.isInitialized) return
@@ -42,6 +46,7 @@ object Store {
         _waiting.value = runCatching { parseWaiting(prefs.getString("waiting", null)) }.getOrNull()
         _reading.value = runCatching { parseReading(prefs.getString("reading", null)) }.getOrNull()
         _snoozed.value = runCatching { parseSnoozed(prefs.getString("snoozed", null)) }.getOrNull()
+        _music.value = runCatching { parseMusic(prefs.getString("music", null)) }.getOrDefault(emptyList())
         _log.value = runCatching { parseLog(prefs.getString("log", null)) }.getOrDefault(emptyList())
         _weather.value = runCatching { parseWeather(prefs.getString("weather", null)) }.getOrNull()
         if (prefs.contains("alarms")) {
@@ -95,6 +100,44 @@ object Store {
         val e = prefs.edit()
         if (s == null) e.remove("snoozed") else e.putString("snoozed", snoozedJson(s))
         e.apply()
+    }
+
+    // MARK: музыка
+
+    @Synchronized
+    fun putMusic(item: MusicItem, toTop: Boolean) {
+        val list = _music.value
+        val i = list.indexOfFirst { it.url == item.url }
+        saveMusic(
+            when {
+                i >= 0 && !toTop -> list.toMutableList().also { it[i] = item }
+                else -> (listOf(item) + list.filter { it.url != item.url }).take(60)
+            }
+        )
+    }
+
+    @Synchronized
+    fun removeMusic(url: String) = saveMusic(_music.value.filter { it.url != url })
+
+    private fun saveMusic(list: List<MusicItem>) {
+        _music.value = list
+        if (!::prefs.isInitialized) return
+        prefs.edit().putString("music", musicJson(list)).apply()
+    }
+
+    internal fun musicJson(list: List<MusicItem>): String {
+        val arr = JSONArray()
+        list.forEach { arr.put(JSONObject().put("u", it.url).put("t", it.title).put("a", it.artist).put("c", it.cover)) }
+        return arr.toString()
+    }
+
+    internal fun parseMusic(text: String?): List<MusicItem> {
+        if (text.isNullOrBlank()) return emptyList()
+        val arr = JSONArray(text)
+        return (0 until arr.length()).mapNotNull { i ->
+            val o = arr.optJSONObject(i) ?: return@mapNotNull null
+            MusicItem(o.optString("u"), o.optString("t"), o.optString("a"), o.optString("c")).takeIf { it.link != null }
+        }
     }
 
     // MARK: последняя проверка тревоги

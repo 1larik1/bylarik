@@ -222,6 +222,15 @@ class LiveApiTest {
             println("LIVE WEATHER code=${wres.code} $wd")
             if (wd != null) println("LIVE WEAR ${ua.otboi.app.data.Wear.advice(wd, 7)}")
 
+            // Название, исполнитель и обложка музыки по ссылке.
+            for (u in listOf(
+                "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+                "https://open.spotify.com/album/0sNOF9WDwhWunNAHPD3Baj",
+                "https://music.youtube.com/watch?v=dQw4w9WgXcQ", "https://music.youtube.com/playlist?list=PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI",
+            )) {
+                println("LIVE MUSIC " + ua.otboi.app.data.MusicLibrary.load(ua.otboi.app.data.Music.parse(u)!!))
+            }
+
             // Запасной источник (vadimklimenko.com).
             for ((st, d) in listOf("Вінницька область" to "Вінницький район", "Вінницька область" to null, "м. Київ" to null, "Київська область" to "Броварський район")) {
                 val r = ua.otboi.app.net.BackupApi.status(st, d)

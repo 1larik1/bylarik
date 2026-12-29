@@ -297,6 +297,7 @@ private fun TimerSoundRow() {
             },
             onFile = { runCatching { pickFile.launch(arrayOf("audio/*")) } },
             onClose = { open = false },
+            title = T.timerSoundLabel,
         )
     }
 }

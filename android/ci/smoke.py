@@ -388,16 +388,27 @@ def test_alarm(button, wake_label, dismiss_label, prefix, main_tab, not_today, s
         problems.append("тестовый будильник не сработал")
 
 
+def share(url):
+    """«Поделиться» → bylarik, как это делают Spotify и YouTube Music."""
+    shell(f"am start -W -a android.intent.action.SEND -t text/plain -n {PKG}/.ui.ShareActivity "
+          f"--es android.intent.extra.TEXT '{url}'")
+
+
 def music_picker_test():
-    """Выбор мелодии → Spotify: вставляем ссылку, приложение её узнаёт и находит название.
+    """Вкладки Spotify и YouTube Music: вставить ссылку, «Поделиться», поиск.
     Spotify на эмуляторе нет — должно быть предупреждение, что утром зазвонит обычная мелодия."""
-    p = scroll_to("Spotify")
+    if not tap("Spotify", exact=True, wait=2):
+        problems.append("музыка: нет вкладки «Spotify»")
+        return
+    shot("04d_ru_spotify_vkladka")
+    if not find("Spotify не установлен"):
+        problems.append("музыка: нет предупреждения, что Spotify не установлен")
+    p = scroll_to("Вставить ссылку")
     if not p:
-        problems.append("музыка: нет строки «Spotify» в выборе мелодии")
+        problems.append("музыка: нет кнопки «Вставить ссылку»")
         return
     shell(f"input tap {p[0]} {p[1]}")
     time.sleep(2)
-    shot("04d_ru_spotify_okno")
     if not tap("Ссылка на песню или плейлист", exact=True, wait=1):
         problems.append("музыка: нет поля для ссылки")
         shell("input keyevent KEYCODE_BACK")
@@ -415,17 +426,77 @@ def music_picker_test():
     time.sleep(7)
     hide_ime()
     shot("04e_ru_spotify_ssylka")
-    log("музыка: " + " / ".join(texts()[:16]))
     if not find("Песня", exact=True):
         problems.append("музыка: ссылка Spotify не распознана")
-    if not find("Spotify не установлен", exact=False):
-        problems.append("музыка: нет предупреждения, что Spotify не установлен")
-    if tap("Поставить", exact=True, wait=2):
+    if tap("Поставить", exact=True, wait=6):
+        for _ in range(4):
+            if find("ТЕКУЩИЙ ВЫБОР", exact=True):
+                break
+            shell(f"input swipe {W // 2} {int(H * 0.35)} {W // 2} {int(H * 0.75)} 350")
+            time.sleep(1.5)
         shot("04f_ru_spotify_vybran")
-        log("после «Поставить»: " + " / ".join(texts()[:16]))
+        log("после «Поставить»: " + " / ".join(texts()[:20]))
+        if not find("ТЕКУЩИЙ ВЫБОР", exact=True):
+            problems.append("музыка: нет «Текущего выбора»")
     else:
         problems.append("музыка: нет кнопки «Поставить»")
-    check("музыка из Spotify")
+
+    # «Поделиться» при открытом окне: сразу выбирается, вкладка — YouTube Music.
+    share("https://music.youtube.com/watch?v=dQw4w9WgXcQ&si=test")
+    time.sleep(8)
+    shot("04g_ru_podelilsya")
+    now = texts()
+    log("после «Поделиться»: " + " / ".join(now[:20]))
+    if not (find("ТЕКУЩИЙ ВЫБОР", exact=True) and find("Rick Astley")):
+        problems.append("музыка: «Поделиться» не выбрало песню в открытом окне")
+
+    # Меню песни и поиск.
+    if tap("Действия", exact=True, wait=2):
+        shot("04h_ru_menyu_pesni")
+        if not find("Убрать из списка", exact=True):
+            problems.append("музыка: в меню песни нет «Убрать из списка»")
+        shell("input keyevent KEYCODE_BACK")
+        time.sleep(1)
+    else:
+        problems.append("музыка: у песни нет меню")
+    if tap("Поиск музыки", exact=True, wait=2):
+        shot("04i_ru_poisk")
+        if not find("Поиск в YouTube Music", exact=True):
+            problems.append("музыка: не открылся поиск")
+        tap("Отмена", exact=True, wait=1.5)
+    else:
+        problems.append("музыка: нет кнопки поиска")
+    check("музыка из Spotify и YouTube Music")
+
+
+def share_sheet_test():
+    """«Поделиться», когда окно выбора закрыто: спрашиваем, на какой будильник поставить."""
+    share("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=test")
+    time.sleep(7)
+    shot("04j_ru_okno_podelitsya")
+    log("окно «Поделиться»: " + " / ".join(texts()[:20]))
+    if not find("ПОСТАВИТЬ НА БУДИЛЬНИК", exact=True):
+        problems.append("«Поделиться»: нет окна выбора будильника")
+        return
+    if tap("Gym · ", wait=2):
+        shot("04k_ru_postavil")
+        if not any("Never Gonna Give You Up" in t or "Spotify" in t for t in texts() if "·" in t):
+            problems.append("«Поделиться»: музыка не поставилась на будильник")
+        # Второе нажатие возвращает прежний звук.
+        tap("Gym · ", wait=2)
+        if not find("Маримба"):
+            problems.append("«Поделиться»: второе нажатие не вернуло прежнюю мелодию")
+    else:
+        problems.append("«Поделиться»: в окне нет будильника")
+    tap("Готово", exact=True, wait=2)
+    # Чужой текст: окна быть не должно.
+    share("просто текст")
+    time.sleep(3)
+    if find("ПОСТАВИТЬ НА БУДИЛЬНИК", exact=True):
+        problems.append("«Поделиться»: обычный текст принят за музыку")
+    check("«Поделиться»")
+    shell(f"am start -W -n {PKG}/.ui.MainActivity")
+    time.sleep(3)
 
 
 def snooze_test():
@@ -747,6 +818,53 @@ def ring_mode():
         ring_scenarios(tag, bad)
 
 
+def sound_mode():
+    """Быстрая проверка окна «Сигнал будильника» (на dev с «[sound]» в сообщении коммита)."""
+    r = adb("install", "-r", APK, timeout=300)
+    log("установка: " + (r.stdout + r.stderr).strip().splitlines()[-1] + ", версия " + version())
+    grant()
+    set_lang("ru-RU")
+    open_tab("Будильники")
+    if tap("Пн–Пт", wait=3):
+        p = scroll_to("Работа, пары")
+        if p:
+            shell(f"input tap {p[0]} {p[1]}")
+            time.sleep(1)
+            shell("input text Gym")
+            time.sleep(1)
+            hide_ime()
+        scroll_to("Плавно нарастает")
+        tap("Мелодия телефона", exact=True, wait=3)
+        shot("04a_ru_melodii")
+        tap("Маримба", exact=True, wait=3)
+        shot("04b_ru_marimba")
+        music_picker_test()
+        tap("Мелодии", exact=True, wait=2)
+        tap("Маримба", exact=True, wait=2)
+        tap("Spotify", exact=True, wait=2)
+        shot("04l_ru_spisok")
+        tap("Мелодии", exact=True, wait=1)
+        tap("Назад", exact=True, wait=2)
+        shot("04m_ru_redaktor")
+        p = scroll_to("Сохранить")
+        if p:
+            shell(f"input tap {p[0]} {p[1]}")
+            time.sleep(3)
+        share_sheet_test()
+    else:
+        problems.append("не открылся редактор будильника")
+    # Таймер: то же окно, но только мелодии.
+    open_tab("Часы")
+    if tap("Мелодия таймера", exact=True, wait=3):
+        shot("04n_ru_taimer")
+        if find("Spotify", exact=True):
+            problems.append("у таймера не должно быть вкладки Spotify")
+        tap("Назад", exact=True, wait=2)
+    else:
+        problems.append("таймер: не открылся выбор мелодии")
+    check("окно выбора звука")
+
+
 def wait_check(seconds):
     """Ждём вопрос «Ты встал?»: (показан экран, есть уведомление)."""
     notif = False
@@ -1040,13 +1158,14 @@ def check_mode():
                 problems.append("нет встроенной мелодии «Маримба»")
             music_picker_test()
             # Возвращаем «Маримбу», чтобы будильник сохранился с ней.
+            tap("Мелодии", exact=True, wait=2)
             for _ in range(4):
                 if find("Маримба", exact=True):
                     break
                 shell(f"input swipe {W // 2} {int(H * 0.35)} {W // 2} {int(H * 0.75)} 350")
                 time.sleep(1.5)
             tap("Маримба", exact=True, wait=2)
-            tap("Готово", exact=True, wait=2)
+            tap("Назад", exact=True, wait=2)
         else:
             problems.append("не открылось окно выбора мелодии")
         if not tap("Сохранить", exact=True, wait=3):
@@ -1060,6 +1179,7 @@ def check_mode():
         else:
             problems.append("описание будильника не видно в списке")
             log("на главном: " + " / ".join(texts()[:25]))
+        share_sheet_test()
     else:
         problems.append("не открылся редактор будильника")
     check("редактор")
@@ -1331,6 +1451,8 @@ try:
         update_mode()
     elif os.environ.get("SMOKE_ONLY") == "ring":
         ring_mode()
+    elif os.environ.get("SMOKE_ONLY") == "sound":
+        sound_mode()
     else:
         check_mode()
 except Exception as e:  # noqa: BLE001

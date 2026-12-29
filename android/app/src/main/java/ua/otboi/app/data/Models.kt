@@ -52,7 +52,9 @@ data class Sound(
     val displayName: String
         get() = when {
             vibrationOnly -> T.soundVibrationOnly
-            Music.isMusic(uri) -> name.ifBlank { music?.let { Music.appName(it.app) } ?: T.soundDefault }
+            Music.isMusic(uri) -> name.ifBlank {
+                MusicLibrary.find(uri.removePrefix(Music.PREFIX))?.title.orEmpty()
+            }.ifBlank { music?.let { Music.appName(it.app) } ?: T.soundDefault }
             builtin != null -> T.melodyName(builtin!!)
             uri.isBlank() -> T.soundDefault
             name.isNotBlank() -> name

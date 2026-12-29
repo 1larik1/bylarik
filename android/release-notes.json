@@ -1,6 +1,6 @@
 {
-  "version": "1.4.6",
-  "uk": "Будильник, що дзвонить, тепер завжди можна вимкнути. Закрив екран дзвінка чи вимкнув екран телефона — дзвінок з’явиться знову, а вхід у застосунок одразу відкриває його. Сповіщення про дзвінок більше не можна загубити, змахнувши його. Те саме для таймера й «Ти встав?». Віджет більше не ламається після оновлення.",
-  "ru": "Звонящий будильник теперь всегда можно выключить. Закрыл экран звонка или выключил экран телефона — звонок появится снова, а вход в приложение сразу открывает его. Уведомление о звонке больше нельзя потерять, смахнув его. То же для таймера и «Ты встал?». Виджет больше не ломается после обновления.",
-  "en": "A ringing alarm can now always be stopped. If you leave the ringing screen or turn the phone's screen off, it comes back, and opening the app takes you straight to it. The ringing notification returns if you swipe it away. The timer and \"Are you up?\" work the same way. The widget no longer breaks after an update."
+  "version": "1.4.7",
+  "uk": "Нове меню «Сигнал будильника» на весь екран: вкладки Мелодії, YouTube Music і Spotify, поточний вибір угорі, обкладинки пісень. Додані пісні та плейлисти залишаються у списку «Твоя музика». Додати музику просто: у Spotify або YouTube Music натисни «Поділитися» і вибери bylarik.",
+  "ru": "Новое меню «Сигнал будильника» на весь экран: вкладки Мелодии, YouTube Music и Spotify, текущий выбор сверху, обложки песен. Добавленные песни и плейлисты остаются в списке «Твоя музыка». Добавить музыку просто: в Spotify или YouTube Music нажми «Поделиться» и выбери bylarik.",
+  "en": "New full-screen Alarm sound menu: Sounds, YouTube Music and Spotify tabs, the current choice on top, and song covers. Songs and playlists you add stay in Your music. To add music, tap Share in Spotify or YouTube Music and choose bylarik."
 }

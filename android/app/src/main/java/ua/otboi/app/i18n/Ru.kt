@@ -376,7 +376,7 @@ object Ru : Strings() {
     override val hoursWord = "часы"
     override val minutesWord = "минуты"
     override val timeInvalid = "Такого времени нет: часы от 0 до 23, минуты от 0 до 59"
-    override val soundPickerTitle = "Мелодия будильника"
+    override val soundPickerTitle = "Сигнал будильника"
     override val soundBuiltIn = "МЕЛОДИИ BYLARIK"
     override val soundOther = "ДРУГОЕ"
     override fun melodyName(id: String) = when (id) {
@@ -562,8 +562,6 @@ object Ru : Strings() {
         "alarm" -> "Крупно — когда разбудит. Видно и отложенный будильник, и ожидание отбоя."
         else -> null
     }
-    override val musicSection = "МУЗЫКА"
-    override val musicPickHint = "Песня или плейлист по ссылке"
     override fun musicKind(kind: String) = when (kind) {
         "track", "watch" -> "Песня"
         "album" -> "Альбом"
@@ -595,4 +593,24 @@ object Ru : Strings() {
     override val musicCheckStop = "Остановить"
     override fun lMusicOn(name: String) = "Играет музыка из $name"
     override fun lMusicFallback(name: String) = "Музыка из $name не заиграла — звонит обычная мелодия"
+
+    override val tabMelodies = "Мелодии"
+    override val soundCurrent = "ТЕКУЩИЙ ВЫБОР"
+    override val musicMine = "ТВОЯ МУЗЫКА"
+    override val musicEmpty = "Пока пусто. Добавь песню или плейлист — они останутся здесь, и в следующий раз хватит одного нажатия."
+    override val musicAdd = "КАК ДОБАВИТЬ"
+    override fun musicShareHint(name: String) = "Открой в $name песню, альбом или плейлист, нажми «Поделиться» и выбери bylarik (он может быть под «Ещё»). Музыка сразу появится здесь."
+    override fun musicOpenApp(name: String) = "Открыть $name"
+    override val musicPasteLink = "Вставить ссылку"
+    override val musicSearch = "Поиск музыки"
+    override fun musicSearchTitle(name: String) = "Поиск в $name"
+    override val musicSearchHint = "Песня, исполнитель или плейлист"
+    override fun musicSearchNote(name: String) = "Откроется $name с результатами. Нашёл — нажми «Поделиться» и выбери bylarik."
+    override val musicSearchGo = "Найти"
+    override val musicActions = "Действия"
+    override val musicRemove = "Убрать из списка"
+    override val shareAdded = "Добавлено"
+    override val shareNotMusic = "Это не ссылка на музыку из Spotify или YouTube Music"
+    override val shareSetFor = "ПОСТАВИТЬ НА БУДИЛЬНИК"
+    override val shareNoAlarms = "Будильников пока нет. Музыка сохранена: выбери её в настройках будильника → «Звук»."
 }

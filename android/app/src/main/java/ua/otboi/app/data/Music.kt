@@ -62,6 +62,8 @@ object Music {
 
     fun fromSound(uri: String): Link? = if (isMusic(uri)) parse(uri.removePrefix(PREFIX)) else null
 
+    fun pkg(app: String): String = if (app == SPOTIFY) SPOTIFY_PKG else YTM_PKG
+
     fun appName(app: String): String = if (app == SPOTIFY) "Spotify" else "YouTube Music"
 
     private val spotifyWeb =
@@ -89,14 +91,52 @@ object Music {
         }
     }
 
+    /** Поиск внутри самого Spotify / YouTube Music. */
+    fun searchUri(app: String, query: String): String {
+        val q = URLEncoder.encode(query.trim(), "UTF-8").replace("+", "%20")
+        return if (app == SPOTIFY) "spotify:search:$q" else "https://music.youtube.com/search?q=$q"
+    }
+
+    fun authorFrom(json: String): String = try {
+        unescape(org.json.JSONObject(json).optString("author_name")).trim().removeSuffix(" - Topic")
+    } catch (_: Exception) {
+        ""
+    }
+
+    /** Адрес обложки. У YouTube берём широкий кадр без чёрных полос сверху и снизу. */
+    fun coverFrom(link: Link, json: String): String {
+        if (link.app == YTM && link.kind == "watch") return "https://i.ytimg.com/vi/${link.id}/mqdefault.jpg"
+        return try {
+            org.json.JSONObject(json).optString("thumbnail_url").replace("/hqdefault.jpg", "/mqdefault.jpg")
+                .takeIf { it.startsWith("https://") } ?: ""
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
+    private val ogDescription = Regex("""<meta[^>]*property="og:description"[^>]*content="([^"]*)"""")
+
+    /** Исполнитель со страницы песни Spotify: описание вида «Rick Astley · Album · Song · 1987». */
+    fun artistFromPage(html: String): String {
+        val d = ogDescription.find(html)?.groupValues?.get(1)?.let { unescape(it) } ?: return ""
+        val parts = d.split(" · ")
+        return if (parts.size >= 2) parts[0].trim().take(80) else ""
+    }
+
+    private val entity = Regex("""&#(x?)([0-9A-Fa-f]{1,6});""")
+
+    fun unescape(s: String): String = entity.replace(s) { m ->
+        runCatching { String(Character.toChars(m.groupValues[2].toInt(if (m.groupValues[1].isEmpty()) 10 else 16))) }.getOrDefault("")
+    }.replace("&quot;", "\"").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+
     /** Название из ответа oEmbed: «Песня — Исполнитель» (у YouTube убираем « - Topic»). */
-    fun titleFrom(app: String, json: String): String? = try {
+    fun titleFrom(app: String, json: String, withAuthor: Boolean = true): String? = try {
         val o = org.json.JSONObject(json)
-        val title = o.optString("title").trim()
-        val author = o.optString("author_name").trim().removeSuffix(" - Topic")
+        val title = unescape(o.optString("title")).trim()
+        val author = authorFrom(json)
         when {
             title.isEmpty() -> null
-            app == YTM && author.isNotEmpty() && !title.contains(author, ignoreCase = true) -> "$title — $author"
+            withAuthor && app == YTM && author.isNotEmpty() && !title.contains(author, ignoreCase = true) -> "$title — $author"
             else -> title
         }
     } catch (_: Exception) {

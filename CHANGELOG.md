@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.7
+
+- **New full-screen "Alarm sound" menu** with tabs: Sounds, YouTube Music and Spotify. The current choice is on top, songs and playlists have covers, and one tap selects.
+- **Your music.** Songs, albums and playlists you add stay in the list. The ⋮ menu lets you test a song, open it in its app or remove it.
+- **Share to bylarik.** In Spotify or YouTube Music, tap Share and choose bylarik. If the sound menu is open, the music is selected right away; otherwise a small sheet asks which alarm to set it for.
+- **Search** opens the results in Spotify or YouTube Music itself. Those apps don't give their playlists to other apps, so bylarik can't list them.
+
 ## 1.4.6
 
 - **A ringing alarm can always be stopped.** Leaving the alarm screen (Home, the power button, another app) used to leave the alarm ringing with only a notification to stop it, and that notification could be swiped away. Now opening bylarik takes you straight to the ringing screen; on a locked phone the screen comes back by itself; on an unlocked one a notification with the buttons pops up again, and it returns if you swipe it away. Back no longer hides a ringing alarm. The timer and the wake-up check work the same way.

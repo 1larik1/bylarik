@@ -474,8 +474,6 @@ abstract class Strings {
     abstract fun lSnoozeOff(label: String): String
     abstract val wSnoozed: String
     abstract fun widgetStyleHint(id: String): String?
-    abstract val musicSection: String
-    abstract val musicPickHint: String
     abstract fun musicKind(kind: String): String
     abstract fun musicFrom(name: String): String
     abstract fun musicNotInstalled(name: String): String
@@ -496,6 +494,27 @@ abstract class Strings {
     abstract val musicCheckStop: String
     abstract fun lMusicOn(name: String): String
     abstract fun lMusicFallback(name: String): String
+
+    // 1.4.7: окно «Сигнал будильника» со вкладками и «Поделиться» → bylarik
+    abstract val tabMelodies: String
+    abstract val soundCurrent: String
+    abstract val musicMine: String
+    abstract val musicEmpty: String
+    abstract val musicAdd: String
+    abstract fun musicShareHint(name: String): String
+    abstract fun musicOpenApp(name: String): String
+    abstract val musicPasteLink: String
+    abstract val musicSearch: String
+    abstract fun musicSearchTitle(name: String): String
+    abstract val musicSearchHint: String
+    abstract fun musicSearchNote(name: String): String
+    abstract val musicSearchGo: String
+    abstract val musicActions: String
+    abstract val musicRemove: String
+    abstract val shareAdded: String
+    abstract val shareNotMusic: String
+    abstract val shareSetFor: String
+    abstract val shareNoAlarms: String
 
     // Виджет
     abstract val wWaiting: String

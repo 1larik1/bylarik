@@ -202,13 +202,22 @@ fun AlarmEditor(initial: Alarm, isNew: Boolean, onClose: () -> Unit) {
 
             SectionLabel(T.soundLabel)
             CardBox(onClick = { soundOpen = true }) {
+                val music = sound.music
+                val library by Store.music.collectAsState()
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        if (sound.vibrationOnly) Ic.vibrate else Ic.music, null,
-                        tint = accent, modifier = Modifier.size(22.dp),
-                    )
+                    if (music != null) {
+                        CoverTile(library.firstOrNull { it.url == music.url }?.cover ?: "", 40.dp)
+                    } else {
+                        Icon(
+                            if (sound.vibrationOnly) Ic.vibrate else Ic.music, null,
+                            tint = accent, modifier = Modifier.size(22.dp),
+                        )
+                    }
                     Spacer(Modifier.width(12.dp))
-                    Txt(sound.displayName, 15.sp, C.Text, FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+                    Column(Modifier.weight(1f)) {
+                        Txt(sound.displayName, 15.sp, C.Text, FontWeight.SemiBold, maxLines = 1)
+                        if (music != null) Txt(ua.otboi.app.data.Music.appName(music.app), 12.sp, C.Text3, maxLines = 1)
+                    }
                     Icon(Ic.chevron, null, tint = C.Text3, modifier = Modifier.size(18.dp))
                 }
             }

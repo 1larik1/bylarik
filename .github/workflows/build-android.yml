@@ -181,8 +181,8 @@ jobs:
 
       - name: Install, walk through screens, widget, update window, test alarm
         env:
-          # На dev с «[ring]» в сообщении коммита — только быстрая проверка звонка. На main всегда всё.
-          SMOKE_ONLY: ${{ github.ref == 'refs/heads/dev' && contains(github.event.head_commit.message, '[ring]') && 'ring' || '' }}
+          # На dev с «[ring]» или «[sound]» в сообщении коммита — только быстрая проверка звонка или окна звука. На main всегда всё.
+          SMOKE_ONLY: ${{ github.ref == 'refs/heads/dev' && (contains(github.event.head_commit.message, '[ring]') && 'ring' || contains(github.event.head_commit.message, '[sound]') && 'sound') || '' }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
